@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+The context gauge follows the autocompact threshold.
+
+- **`context 312k/400k 78%`, not `312k/1M 31%`.** Claude Code 2.1.334 compacts
+  near 400k tokens by default instead of 1M, so a gauge against the whole
+  window stayed green until the compaction was already due. The gauge is now
+  against the size the session compacts at, when that can be established:
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, then `autoCompactWindow` and
+  `modelSettings.<model>.autoCompactWindow` (what `/autocompact` writes), the
+  highest settings layer first; `auto` or nothing means 400k on Claude Code
+  2.1.334 or later. On an older Claude Code, or with a threshold at or past the
+  window, nothing changes.
+- The `--autocompact` flag never reaches a status line command, so a session
+  started with it shows the default until the setting is written too.
+
 ## 1.5.0
 
 A usage-limit pause is its own state.
