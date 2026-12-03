@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.2
+
+The licence is now Apache 2.0.
+
+- **MIT to Apache License 2.0.** Apache 2.0 adds an express patent grant and
+  keeps the attribution requirement (the `NOTICE` file travels with
+  redistributions). The code is unchanged. Releases up to 1.6.1 stay under MIT
+  for anyone who already has them.
+
 ## 1.6.1
 
 The binary download no longer breaks when sessions refresh together.

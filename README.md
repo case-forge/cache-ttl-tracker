@@ -404,7 +404,10 @@ and neither accounts for idle compaction.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). Copyright CaseForge.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright CaseForge.
+
+Versions up to and including 1.6.1 were released under the MIT licence and remain
+available under it; 1.6.2 and later are Apache 2.0.
 
 Zero third-party dependencies: the Go standard library only, so there is
 nothing else to attribute.
