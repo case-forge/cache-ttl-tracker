@@ -48,10 +48,17 @@ jobs:
         if: steps.release.outputs.publish == 'true'
         run: make release
 
+      - name: Write SHA256SUMS
+        if: steps.release.outputs.publish == 'true'
+        run: |
+          cd bin
+          sha256sum cache-ttl-tracker-* > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Create release with binaries attached
         if: steps.release.outputs.publish == 'true'
         run: |
-          gh release create "${{ steps.release.outputs.tag }}" bin/cache-ttl-tracker-* \
+          gh release create "${{ steps.release.outputs.tag }}" bin/cache-ttl-tracker-* bin/SHA256SUMS \
             --target "${{ github.sha }}" \
             --title "${{ steps.release.outputs.tag }}" \
             --generate-notes

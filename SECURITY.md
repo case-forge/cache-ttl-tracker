@@ -24,9 +24,14 @@ zero third-party dependencies: the Go standard library only.
 your machine from this repository's GitHub Releases
 (`https://github.com/case-forge/cache-ttl-tracker/releases`) on first run, and
 again when the `version` in `.claude-plugin/plugin.json` changes. The request
-carries nothing but the URL. The download is over HTTPS to GitHub and is not
-checked against a separate signature or checksum, so it is as trustworthy as
-this repository's releases. If the download fails, an existing binary keeps
+carries nothing but the URL. The download is over HTTPS to GitHub. Each release
+also publishes a `SHA256SUMS` file, and the dispatcher installs a binary only
+when its SHA-256 matches the line for that file; a mismatch, a missing or
+incomplete `SHA256SUMS`, or no `sha256sum`/`shasum` on the machine means nothing
+is installed and an existing binary keeps running. This guards integrity (a
+truncated, corrupted or altered download is never run). It does not make the
+release itself more trustworthy than this repository: the sums come from the
+same place as the binaries. If the download fails, an existing binary keeps
 running and the fetch is retried at most hourly.
 
 **Files it reads**
@@ -49,7 +54,8 @@ running and the fetch is retried at most hourly.
   times, token counts, model names and window settings).
 - Beside the dispatcher, in the plugin's `bin/`: the downloaded binary, a
   `<binary>.version` file holding the plugin version it was fetched for, and a
-  `<binary>.attempt` file when a fetch failed.
+  `<binary>.attempt` file when a fetch failed, plus a short-lived
+  `<binary>.download.<pid>` file while a download is in progress.
 - `~/.claude/settings.json`, **only** when you explicitly run
   `cache-ttl-tracker install`. It backs the file up to `settings.json.bak`
   first, re-parses the result before writing, and refuses to touch a file it

@@ -80,6 +80,47 @@ if [ -r "$binary.version" ]; then
 	IFS= read -r have < "$binary.version" || true
 fi
 
+# Checks a downloaded file against the SHA256SUMS published beside it in the
+# same release. Needs sha256sum (Linux, Git Bash) or shasum (macOS). Anything
+# short of a match is a failure: a truncated or altered download is never
+# installed. This guards integrity (the file is the one the release built); a
+# sums file served by the same release cannot vouch for the release itself.
+verify() { # file, release folder URL
+	sums="$1.sums"
+	if ! $fetch "$sums" "$2/SHA256SUMS" 2>/dev/null; then
+		rm -f "$sums"
+		echo "cache-ttl-tracker: no SHA256SUMS at $2; not installing an unchecked binary" >&2
+		return 1
+	fi
+	expect=
+	while IFS=' ' read -r sum name || [ -n "$sum" ]; do
+		name=${name#\*}
+		if [ "$name" = "$asset" ]; then
+			expect=$sum
+			break
+		fi
+	done < "$sums"
+	rm -f "$sums"
+	if [ -z "$expect" ]; then
+		echo "cache-ttl-tracker: SHA256SUMS does not list $asset; not installing it" >&2
+		return 1
+	fi
+	if command -v sha256sum >/dev/null 2>&1; then
+		actual=$(sha256sum "$1")
+	elif command -v shasum >/dev/null 2>&1; then
+		actual=$(shasum -a 256 "$1")
+	else
+		echo "cache-ttl-tracker: neither sha256sum nor shasum is available to check the download" >&2
+		return 1
+	fi
+	actual=${actual%% *}
+	if [ "$actual" != "$expect" ]; then
+		echo "cache-ttl-tracker: checksum mismatch for $asset; not installing it" >&2
+		return 1
+	fi
+	return 0
+}
+
 stale=
 if [ ! -x "$binary" ]; then
 	stale=1
@@ -116,14 +157,22 @@ if [ -n "$stale" ]; then
 		if [ -n "$want" ]; then
 			echo "cache-ttl-tracker: fetching v$want for $os/$arch" >&2
 			if $fetch "$tmp" "$releases/download/v$want/$asset"; then
-				got=$want
+				if verify "$tmp" "$releases/download/v$want"; then
+					got=$want
+				else
+					rm -f "$tmp"
+				fi
 			fi
 		fi
 		# With no binary at all, any release beats none.
 		if [ -z "$got" ] && [ ! -x "$binary" ]; then
 			echo "cache-ttl-tracker: first run for $os/$arch, downloading the latest release" >&2
 			if $fetch "$tmp" "$releases/latest/download/$asset"; then
-				got=latest
+				if verify "$tmp" "$releases/latest/download"; then
+					got=latest
+				else
+					rm -f "$tmp"
+				fi
 			fi
 		fi
 

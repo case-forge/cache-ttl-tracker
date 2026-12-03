@@ -63,7 +63,7 @@ reports one.
 No background processes and no telemetry. The tracker itself makes no network
 connections; only the install dispatcher downloads release binaries, from this
 repo's GitHub Releases. See [SECURITY.md](SECURITY.md) for exactly what it
-reads, writes and fetches.
+reads, writes and fetches, and [PRIVACY.md](PRIVACY.md) for the short version.
 
 ## Install
 
@@ -97,8 +97,9 @@ git clone https://github.com/case-forge/cache-ttl-tracker.git ~/.claude/skills/c
 That is the whole install, and updating is `git pull`. **Nothing to build:
 no Go toolchain, no interpreter.** `bin/cache-ttl-tracker` is a small `sh`
 dispatcher that downloads the prebuilt binary matching your machine from this
-repo's [GitHub Releases](https://github.com/case-forge/cache-ttl-tracker/releases)
-and caches it beside itself, so every run after that is a plain local exec
+repo's [GitHub Releases](https://github.com/case-forge/cache-ttl-tracker/releases),
+checks it against the release's `SHA256SUMS` (a download that does not match is
+never installed), and caches it beside itself, so every run after that is a plain local exec
 with no network involved. It fetches the release named by the `version` in
 `.claude-plugin/plugin.json`, so after a `git pull` or a plugin update that
 moves the version on, the next run fetches the matching binary once and
