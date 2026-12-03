@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+
+The icon moves to `.claude-plugin/icon.png`, where Anthropic's directory expects
+it. Nothing else changes.
+
 ## 1.7.0
 
 Downloads are checked, and the plugin has what a directory listing needs.
