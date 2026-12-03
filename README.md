@@ -390,7 +390,7 @@ applies to your very next message.
 
 ## Status
 
-Public, and under review for the official Claude Code plugin marketplace.
+Public. Not yet in Anthropic's plugin directory; install by cloning, as above.
 The screenshots above are live output from the current build.
 
 It began as a Python script for my own use and was rewritten in Go for the
