@@ -19,6 +19,8 @@ file in the same change.
 - `internal/statusline/` is the renderer and the transcript scanner. The
   scanner reads the transcript tail once per refresh; do not add a second read.
 - `internal/tracker/`, `internal/state/` are the hooks and the per-session state.
+- `internal/compaction/` finds the last size-triggered compaction. The `Stop`
+  hook runs it; the status line reads only what it saved.
 - `internal/installer/` writes the user's `statusLine` entry.
 - `hooks/hooks.json` wires the hooks; `bin/cache-ttl-tracker` is the
   dispatcher that downloads the binary for the machine, and re-fetches it

@@ -37,13 +37,16 @@ running and the fetch is retried at most hourly.
 | `~/.claude/settings.json` | To detect whether the status line is configured, and to write that entry when you run `install`. |
 | `settings.json` / `settings.local.json` in the project's `.claude/` directory, and Claude Code's machine-wide managed settings file | Read by the status line on each refresh for exactly two keys: `idleCompaction` and `env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`. Nothing else in them is decoded, kept or written anywhere. |
 | The same settings files, and your `~/.claude/settings.json` | Read by the status line on each refresh for the autocompact threshold: `autoCompactWindow`, `modelSettings.<model>.autoCompactWindow` and `env.CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Nothing else in them is decoded, kept or written anywhere. |
+| The same transcript, last 8 MiB | Read by the `Stop` hook for the last automatic compaction: its time, size and the model before it. Nothing else is kept. |
 | `~/.claude/cache-ttl-tracker/<session>.json` | Its own cache-touch timestamps. |
 | `~/.claude/cache-ttl-overage-monitor.on`, `~/.claude/cache-ttl-tracker-quiet` | Presence-only flag files. |
 
 **Files it writes**
 
 - Its own state under `~/.claude/cache-ttl-tracker/`, created `0755`,
-  files `0644`, containing only a timestamp and a boolean.
+  files `0644`, containing only timestamps and a boolean, plus
+  `<session>.compaction.json` and `autocompact-observed.json` (compaction
+  times, token counts, model names and window settings).
 - Beside the dispatcher, in the plugin's `bin/`: the downloaded binary, a
   `<binary>.version` file holding the plugin version it was fetched for, and a
   `<binary>.attempt` file when a fetch failed.

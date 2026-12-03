@@ -39,6 +39,7 @@ const (
 type AutoCompact struct {
 	Tokens int    // 0 when unknown
 	Source string // "env", "settings", "default" or ""
+	Fired  int    // size the last threshold compaction fired at; 0 if none seen
 }
 
 // parseWindow reads "400000", 400000 or "auto". ok is false for anything

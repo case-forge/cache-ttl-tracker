@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/case-forge/cache-ttl-tracker/internal/compaction"
 	"github.com/case-forge/cache-ttl-tracker/internal/installer"
 	"github.com/case-forge/cache-ttl-tracker/internal/state"
 	"github.com/case-forge/cache-ttl-tracker/internal/statusline"
@@ -43,8 +44,11 @@ func main() {
 
 	switch os.Args[1] {
 	case "track":
-		sessionID, eventName := tracker.ParsePayload(os.Stdin)
+		sessionID, eventName, transcript := tracker.ParsePayload(os.Stdin)
 		tracker.Run(state.Dir(home), state.OverageFlagPath(home), time.Now().UTC(), sessionID, eventName)
+		if eventName == "Stop" {
+			compaction.Record(state.Dir(home), sessionID, transcript)
+		}
 
 	case "statusline":
 		statusline.Run(os.Stdin, os.Stdout, home)

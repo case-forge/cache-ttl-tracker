@@ -112,10 +112,10 @@ func TestTheGaugeIsAgainstTheThresholdWhenOneIsKnown(t *testing.T) {
 		want string
 	}{
 		{AutoCompact{}, "context 222k/1M 22%"},
-		{AutoCompact{Tokens: 400_000, Source: "default"}, "context 222k/400k 56%"},
-		{AutoCompact{Tokens: 250_000, Source: "settings"}, "context 222k/250k 89%"},
-		{AutoCompact{Tokens: 1_000_000, Source: "settings"}, "context 222k/1M 22%"}, // at the window: no change
-		{AutoCompact{Tokens: 2_000_000, Source: "settings"}, "context 222k/1M 22%"}, // past it: no change
+		{AutoCompact{Tokens: 400_000, Source: "default"}, "context 222k/368k 60%"},
+		{AutoCompact{Tokens: 250_000, Source: "settings"}, "context 222k/218k 100%"},
+		{AutoCompact{Tokens: 1_000_000, Source: "settings"}, "context 222k/968k 23%"}, // at the window: still fires short of it
+		{AutoCompact{Tokens: 2_000_000, Source: "settings"}, "context 222k/1M 22%"},   // past it: no change
 	}
 	for _, c := range cases {
 		got := strings.TrimSpace(plain(ContextSegmentFor(payload, scan, c.ac)))
