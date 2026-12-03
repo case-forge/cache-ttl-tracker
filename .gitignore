@@ -3,4 +3,4 @@
 # locally via `make build`/`make release` -- never committed, so they don't
 # grow git history forever. Only the dispatcher script itself is tracked.
 bin/cache-ttl-tracker-*
-bin/*.download
+bin/*.download*

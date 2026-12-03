@@ -122,6 +122,19 @@ chmod +x "$bin"
 rm -f "$plugin/.claude-plugin/plugin.json"
 check "no manifest, no version check" "kept" "$(run)"
 
+# 12. Concurrent refreshes (the status line runs every second in every open
+# session) must not share a download file: a fixed name let one fetch truncate
+# another's and a partial binary was installed and stamped as current.
+set_version 1.0.5
+publish v1.0.5
+rm -f "$bin" "$bin.version" "$bin.attempt"
+printf 'partial' > "$bin.download"
+for i in 1 2 3 4 5 6; do ( run > "$tmp/out.$i" ) & done
+wait
+check "concurrent first runs all get the release" "6" "$(cat "$tmp"/out.* | grep -c '^v1.0.5$')"
+check "the shared download name is never used" "partial" "$(cat "$bin.download")"
+check "no per-process download files are left" "0" "$(ls "$plugin/bin" | grep -c '^cache-ttl-tracker-.*\.download\.')"
+
 if [ "$failures" -ne 0 ]; then
 	echo "$failures failed"
 	exit 1
