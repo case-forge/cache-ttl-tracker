@@ -239,6 +239,18 @@ half of each colour. The words are `warm`, `cooling`, `expiring` and `cold`.
 The 5-minute TTL has its own scale, one band per minute, because the same
 fractions of five minutes would leave only a few seconds of warning.
 
+## The context gauge
+
+The gauge is against the size the session compacts at, when that can be
+established, so `context 312k/400k 78%` rather than `312k/1M 31%`. It takes
+`CLAUDE_CODE_AUTO_COMPACT_WINDOW`, then `autoCompactWindow` and
+`modelSettings.<model>.autoCompactWindow` from your settings files (what
+`/autocompact` writes), the highest layer first. `auto` or nothing means 400k
+on Claude Code 2.1.334 or later. On an older Claude Code, or with a threshold
+at or past the window, the gauge is against the whole window. The
+`--autocompact` flag never reaches a status line command, so a session started
+with it shows the default until the setting is written too.
+
 ## After a compaction
 
 Until your next message the cache segment reads
