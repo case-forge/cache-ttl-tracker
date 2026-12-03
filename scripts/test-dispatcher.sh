@@ -50,13 +50,22 @@ set_version() {
 }
 
 # A fake release asset is a script that prints which release it came from.
+sums_for() { # folder: write SHA256SUMS for the asset in it
+	if command -v sha256sum >/dev/null 2>&1; then
+		(cd "$1" && sha256sum "$asset" > SHA256SUMS)
+	else
+		(cd "$1" && shasum -a 256 "$asset" > SHA256SUMS)
+	fi
+}
 publish() { # tag
 	mkdir -p "$rel/download/$1"
 	printf '#!/bin/sh\necho "%s"\n' "$1" > "$rel/download/$1/$asset"
+	sums_for "$rel/download/$1"
 }
 publish_latest() {
 	mkdir -p "$rel/latest/download"
 	printf '#!/bin/sh\necho "latest"\n' > "$rel/latest/download/$asset"
+	sums_for "$rel/latest/download"
 }
 run() { sh "$plugin/bin/cache-ttl-tracker" 2>/dev/null; }
 
@@ -134,6 +143,37 @@ wait
 check "concurrent first runs all get the release" "6" "$(cat "$tmp"/out.* | grep -c '^v1.0.5$')"
 check "the shared download name is never used" "partial" "$(cat "$bin.download")"
 check "no per-process download files are left" "0" "$(ls "$plugin/bin" | grep -c '^cache-ttl-tracker-.*\.download\.')"
+
+# 13. The download is checked against SHA256SUMS before it is installed.
+# 13a. An altered or truncated file is refused and the working binary stays.
+printf '#!/bin/sh\necho "good"\n' > "$bin"; chmod +x "$bin"; printf '1.0.5\n' > "$bin.version"; rm -f "$bin.attempt"
+set_version 1.0.6
+publish v1.0.6
+printf '#!/bin/sh\necho "tampered"\n' > "$rel/download/v1.0.6/$asset"
+check "a download that fails its checksum is not installed" "good" "$(run)"
+check "the old version stays recorded" "1.0.5" "$(cat "$bin.version")"
+# 13b. A release with no SHA256SUMS is refused too.
+set_version 1.0.7
+publish v1.0.7
+rm -f "$rel/download/v1.0.7/SHA256SUMS"
+rm -f "$bin.attempt"
+check "a release without SHA256SUMS is not installed" "good" "$(run)"
+# 13c. A sums file that does not list this asset is refused.
+set_version 1.0.8
+publish v1.0.8
+printf '%s  some-other-file\n' "0000000000000000000000000000000000000000000000000000000000000000" > "$rel/download/v1.0.8/SHA256SUMS"
+rm -f "$bin.attempt"
+check "SHA256SUMS that omits the asset is not installed" "good" "$(run)"
+# 13d. With no binary at all, a checksum failure is an error, not an install.
+rm -f "$bin" "$bin.version" "$bin.attempt"
+set_version 1.0.6
+sh "$plugin/bin/cache-ttl-tracker" >/dev/null 2>&1
+check "no binary and a failing checksum is an error" "1" "$?"
+[ ! -e "$bin" ]; check "nothing was installed" "0" "$?"
+# 13e. The good path still installs.
+set_version 1.0.9
+publish v1.0.9
+check "a download that matches its checksum installs" "v1.0.9" "$(run)"
 
 if [ "$failures" -ne 0 ]; then
 	echo "$failures failed"

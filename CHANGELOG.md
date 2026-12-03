@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0
+
+Downloads are checked, and the plugin has what a directory listing needs.
+
+- **The binary download is verified.** Each release now publishes
+  `SHA256SUMS`. The dispatcher installs a download only if its SHA-256 matches;
+  a mismatch, a missing or incomplete `SHA256SUMS`, or no `sha256sum`/`shasum`
+  on the machine installs nothing and leaves the working binary running. This
+  is an integrity check, not a signature (see SECURITY.md).
+- `PRIVACY.md`: what is read, what is stored and the one network request.
+- `plugin.json` gains `icon`, `documentationUrl`, `supportUrl` and
+  `privacyPolicyUrl`, which Anthropic's directory reads and Claude Code ignores.
+
 ## 1.6.2
 
 The licence is now Apache 2.0.
