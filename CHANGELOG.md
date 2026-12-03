@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.1
+
+The binary download no longer breaks when sessions refresh together.
+
+- **A truncated binary could be installed and stamped as current.** The
+  dispatcher downloaded to one fixed file name. The status line runs once a
+  second in every open session, so right after a release two sessions fetched
+  at once and one truncated the other's download. The half-written binary was
+  moved into place, recorded as the new version, and crashed with a
+  segmentation fault, which also made every hook fail. Each fetch now has its
+  own temporary file, and a test runs six dispatchers at once.
+- If an install is already stuck on a broken binary, delete
+  `bin/cache-ttl-tracker-<os>-<arch>` and `bin/*.version`; the next run fetches
+  it again.
+
 ## 1.6.0
 
 The context gauge follows the autocompact threshold.

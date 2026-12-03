@@ -111,7 +111,7 @@ if [ -n "$stale" ]; then
 			exit 1
 		fi
 	else
-		tmp="$binary.download"
+		tmp="$binary.download.$$"
 		got=
 		if [ -n "$want" ]; then
 			echo "cache-ttl-tracker: fetching v$want for $os/$arch" >&2
