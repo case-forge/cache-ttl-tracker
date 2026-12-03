@@ -58,6 +58,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/case-forge/cache-ttl-tracker/internal/compaction"
 	"github.com/case-forge/cache-ttl-tracker/internal/state"
 )
 
@@ -556,6 +557,16 @@ func formatWholeMillions(n int) string {
 }
 
 func ContextSegment(payload Payload, scan ScanResult) string {
+	return ContextSegmentFor(payload, scan, AutoCompact{})
+}
+
+// ContextSegmentFor is ContextSegment with the autocompact threshold, when one
+// could be established (see DetectAutoCompact). The gauge is then against the
+// size the session compacts at, not the model's whole window: 312k of a 1M
+// window is 31% and green, but 78% of the way to a compaction at 400k.
+// Compaction fires short of the threshold, so that point is the full gauge
+// (see Full). A threshold past the window changes nothing.
+func ContextSegmentFor(payload Payload, scan ScanResult, ac AutoCompact) string {
 	if scan.ContextTokens == nil {
 		return ""
 	}
@@ -571,6 +582,7 @@ func ContextSegment(payload Payload, scan ScanResult) string {
 		// a percentage would be a guess.
 		return fmt.Sprintf("  %scontext %s%s", Dim, formatDecimalMillions(tokens), Reset)
 	}
+	limit = ac.Full(limit)
 	pct := int(math.Round(100 * float64(tokens) / float64(limit)))
 	if pct > 100 {
 		pct = 100
@@ -778,7 +790,13 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	// carries them too: that is the one moment a fresh session has
 	// nothing else on screen.
 	model := ModelSegment(payload)
-	context := ContextSegment(payload, scan)
+	acVersion := payload.Version
+	if acVersion == "" {
+		acVersion = scan.Version
+	}
+	ac := DetectAutoCompact(acVersion, currentModel, home, payload.workDir()).
+		Observed(state.Dir(home), currentModel, ContextLimit(payload), compaction.Load(state.Dir(home), sessionID), time.Now())
+	context := ContextSegmentFor(payload, scan, ac)
 	trailer := RewriteSegment(scan) + context
 
 	stateDir := state.Dir(home)

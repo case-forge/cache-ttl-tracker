@@ -45,18 +45,19 @@ import (
 // HookPayload is the subset of Claude Code's hook stdin JSON this cares
 // about: {session_id, transcript_path, hook_event_name, ...}.
 type HookPayload struct {
-	SessionID     string `json:"session_id"`
-	HookEventName string `json:"hook_event_name"`
+	SessionID      string `json:"session_id"`
+	HookEventName  string `json:"hook_event_name"`
+	TranscriptPath string `json:"transcript_path"`
 }
 
 // ParsePayload is best-effort: malformed or empty stdin yields a "default"
 // session id and an empty event name rather than an error, matching a hook
 // that must never fail the turn it's attached to.
-func ParsePayload(r io.Reader) (sessionID, eventName string) {
+func ParsePayload(r io.Reader) (sessionID, eventName, transcriptPath string) {
 	data, _ := io.ReadAll(r)
 	var payload HookPayload
 	_ = json.Unmarshal(data, &payload)
-	return state.SanitizeSessionID(payload.SessionID), payload.HookEventName
+	return state.SanitizeSessionID(payload.SessionID), payload.HookEventName, payload.TranscriptPath
 }
 
 // Run records the cache touch for one hook invocation. stateDir/home come
