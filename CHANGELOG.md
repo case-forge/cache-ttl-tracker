@@ -7,6 +7,9 @@ reached, in the usual form, instead of going blank until the next response. The
 status line keeps the latest figure in `<session>.context`, rewritten only when it
 changes.
 
+The line after a model switch reads `new model / full write next turn`, with a slash
+like the rest of the cache segment, not a colon.
+
 ## 1.7.1
 
 The icon moves to `.claude-plugin/icon.png`, where Anthropic's directory expects
