@@ -1,4 +1,4 @@
-# AGENTS.md
+# Contributing
 
 Guidance for coding agents and contributors working on cache-ttl-tracker.
 
@@ -7,7 +7,7 @@ Guidance for coding agents and contributors working on cache-ttl-tracker.
 A Claude Code plugin written in Go (standard library only). Hooks record when
 a session's prompt cache was last touched; a status line command renders how
 warm it is. It has no settings and no telemetry, and the Go program makes no
-network connections (only the dispatcher script downloads release binaries).
+network connections (only the dispatcher script fetches release binaries).
 Keep it that way: a new option needs a strong reason, and anything that reads or
 writes outside the paths listed in [SECURITY.md](SECURITY.md) must update that
 file in the same change.
@@ -23,7 +23,7 @@ file in the same change.
   hook runs it; the status line reads only what it saved.
 - `internal/installer/` writes the user's `statusLine` entry.
 - `hooks/hooks.json` wires the hooks; `bin/cache-ttl-tracker` is the
-  dispatcher that downloads the binary for the machine, and re-fetches it
+  dispatcher that fetches the binary for the machine, and re-fetches it
   when the `version` in `plugin.json` moves on. `scripts/test-dispatcher.sh`
   tests it against a folder of fake releases.
 

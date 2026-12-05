@@ -61,7 +61,7 @@ reports one.
   until it is. Then it goes quiet for good.
 
 No background processes and no telemetry. The tracker itself makes no network
-connections; only the install dispatcher downloads release binaries, from this
+connections; only the install dispatcher fetches release binaries, from this
 repo's GitHub Releases. See [SECURITY.md](SECURITY.md) for exactly what it
 reads, writes and fetches, and [PRIVACY.md](PRIVACY.md) for the short version.
 
@@ -96,17 +96,17 @@ git clone https://github.com/case-forge/cache-ttl-tracker.git ~/.claude/skills/c
 
 That is the whole install, and updating is `git pull`. **Nothing to build:
 no Go toolchain, no interpreter.** `bin/cache-ttl-tracker` is a small `sh`
-dispatcher that downloads the prebuilt binary matching your machine from this
+dispatcher that fetches the prebuilt binary matching your machine from this
 repo's [GitHub Releases](https://github.com/case-forge/cache-ttl-tracker/releases),
-checks it against the release's `SHA256SUMS` (a download that does not match is
-never installed), and caches it beside itself, so every run after that is a plain local exec
+checks it against the release's `SHA256SUMS` (a file that does not match is
+never installed), and caches it beside itself, so every run after that uses the local copy
 with no network involved. It fetches the release named by the `version` in
 `.claude-plugin/plugin.json`, so after a `git pull` or a plugin update that
 moves the version on, the next run fetches the matching binary once and
-records which version it is. If that download fails, the binary you already
+records which version it is. If that fetch fails, the binary you already
 have keeps running and the fetch is tried again at most hourly. Shipped: Linux
 amd64/arm64, macOS Intel/Apple Silicon, Windows amd64/arm64. On anything else,
-or if there is no binary and the download fails, the dispatcher exits naming
+or if there is no binary and the fetch fails, the dispatcher exits naming
 the exact binary it looked for and the `go build` line that produces it,
 rather than failing silently.
 
@@ -141,7 +141,7 @@ Only needed if you are changing the code, or are on a platform we do not
 ship. `make build` for your own machine, `make release` to cross-compile all
 six from any one machine. `make build` also records the plugin version beside
 the binary, so the dispatcher treats your build as current and does not
-replace it with a release download. Without `make` (the dispatcher will then
+replace it with the release copy. Without `make` (the dispatcher will then
 fetch the release for the plugin version over your build, unless you write
 the version to `bin/<binary>.version` yourself):
 
