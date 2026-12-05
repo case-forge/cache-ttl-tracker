@@ -3,16 +3,6 @@
 A Claude Code plugin that shows, live in your status line, whether your next
 message will hit a warm prompt cache or trigger an expensive rebuild.
 
-![warm](docs/statusline-warm.png)
-![cooling](docs/statusline-cooling.png)
-![expiring](docs/statusline-expiring.png)
-
-Left to right: which model you are on, the cache state and its countdown,
-and how full the context window is. The three shots above are real output on
-Sonnet 5, Opus 5 and Haiku 4.5, showing the cache warm, cooling and about to
-expire. Note the last one reads `33k/200k` rather than `/1M`, because Haiku's
-window is smaller and the gauge follows the window Claude Code reports.
-
 > [!IMPORTANT]
 > **The status line is not shown by default. One command turns it on:**
 >
@@ -24,6 +14,38 @@ window is smaller and the gauge follows the window Claude Code reports.
 >
 > Windows PowerShell, and why a plugin cannot do this itself:
 > [the setup step](#the-status-line-setup-step).
+
+Left to right: the model, the cache state with its timer, and how full the
+context is. Every picture below is real output of the status line. In the first three
+the same session is shown at six moments, so only the timer moves.
+
+**One-hour TTL.** Bold marks the fresher half of a colour: `warm` in bold green
+for 15 minutes, plain green to 30, `cooling` in bold yellow to 45, plain yellow
+to 55, `expiring` in bold red to 60, then `cold`. (Idle compaction is off here;
+at 200K tokens and over it changes the clock, as the next picture shows.)
+
+![Opus 5.5 on a one-hour TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-1-cache-ageing-1h.png)
+
+**Idle compaction.** The clock counts to 54 minutes, when Claude Code compacts
+an idle conversation before its cache expires. `compacting in 4m` is the
+countdown and `50:30` is how long the cache has been idle. After it, `compacted`
+keeps showing the size the context had reached.
+
+![Sonnet 5.5 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
+
+**Five-minute TTL.** The same stages on a scale of minutes.
+
+![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-3-five-minute-ttl.png)
+
+**Rewrites and first lines.** `no messages yet` before the first response, then
+one `$` per 200K tokens re-written, from `$` to `$$$$$`, and last a switch to
+another model: `new model / full write next turn`.
+
+![Fable 5.2: no messages yet, then $ to $$$$$, then a switch to Haiku 5.5](docs/statusline-4-rewrite-cost.png)
+
+The context figure is green under 60%, yellow from 60% and red from 80%. It is
+shown against the size the session compacts at
+([the context gauge](#the-context-gauge)), here 968k on a 1M window.
 
 ## Why it matters
 
@@ -272,11 +294,10 @@ an hour, then `5h05m`, `1d0h00m` from 24 hours, `1w1d8h05m`, up to
 running time since, not a countdown. A compaction replaces the conversation
 with a short summary, so the window is small and cheap to rebuild; the cache
 still warm behind it holds the conversation that was just replaced, so a
-countdown would only look like a warning with nothing to act on. The
-context gauge keeps showing the size the conversation had reached before the
-compaction, in the usual form (`context 612k/968k 63%`); beside the
-`compacted` heading it reads as what it was, not the new window. It is blank if
-no figure had been seen. The next response brings the clock and the gauge back.
+countdown would only look like a warning with nothing to act on. The context
+gauge keeps showing the size the conversation had reached, as in the picture
+under [Idle compaction](#idle-compaction); it is blank if no figure had been
+seen. The next response brings the clock and the gauge back.
 
 ## Rewrites
 
@@ -287,13 +308,9 @@ compaction, on a model switch, and when the cache went cold. The status line
 then shows dollar signs and the number of tokens re-written, for the rest of
 that turn:
 
-| Shown | Re-written | Colour |
-| --- | --- | --- |
-| `$ 120k` | up to 200K | green |
-| `$$ 300k` | 200K to 400K | yellow |
-| `$$$ 412k` | 400K to 600K | yellow |
-| `$$$$ 700k` | 600K to 800K | red |
-| `$$$$$ 1.24M` | over 800K | red |
+`$ 120k` is up to 200K re-written, `$$ 300k` up to 400K, `$$$ 412k` up to 600K,
+`$$$$ 700k` up to 800K and `$$$$$ 1.24M` over that. `$` is green, `$$` and `$$$`
+yellow, `$$$$` and `$$$$$` red; the last picture above shows all five.
 
 Only one rewrite is shown at a time: the largest one in the current turn. A
 bigger one later in the same turn replaces it, a smaller one does not, and the
@@ -394,7 +411,7 @@ applies to your very next message.
 ## Status
 
 Public. Not yet in Anthropic's plugin directory; install by cloning, as above.
-The screenshots above are live output from the current build.
+The pictures above are live output from the current build.
 
 It began as a Python script for my own use and was rewritten in Go for the
 startup cost (see [Why Go](#install)); the two have long since diverged.
