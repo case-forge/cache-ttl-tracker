@@ -172,14 +172,15 @@ func (p Payload) modelID() string {
 // this thread's cache, so a small subagent must not read as "plenty of
 // room" moments before the main context fills.
 type ScanResult struct {
-	ContextTokens *int        // newest window size, any model; PostCompact or nil
-	NewestModel   string      // model on the newest usage block, whichever model that is
-	LastTouch     *time.Time  // when CurrentModel last had a turn here
-	ReadTokens    int         // cache_read_input_tokens on CurrentModel's last turn
-	TurnRewrite   int         // largest single request this turn that re-wrote most of its context
-	CompactedAt   *time.Time  // newest compaction summary, when it carries a timestamp
-	Version       string      // Claude Code version stamped on the newest record
-	Limit         *LimitPause // usage-limit refusals newer than any served response
+	ContextTokens    *int        // newest window size, any model; PostCompact or nil
+	NewestModel      string      // model on the newest usage block, whichever model that is
+	LastTouch        *time.Time  // when CurrentModel last had a turn here
+	ReadTokens       int         // cache_read_input_tokens on CurrentModel's last turn
+	TurnRewrite      int         // largest single request this turn that re-wrote most of its context
+	CompactedAt      *time.Time  // newest compaction summary, when it carries a timestamp
+	BeforeCompaction int         // the last real window size kept before it; 0 when none was
+	Version          string      // Claude Code version stamped on the newest record
+	Limit            *LimitPause // usage-limit refusals newer than any served response
 }
 
 func readTail(transcriptPath string) (string, bool) {
@@ -570,12 +571,17 @@ func ContextSegmentFor(payload Payload, scan ScanResult, ac AutoCompact) string 
 	if scan.ContextTokens == nil {
 		return ""
 	}
-	if *scan.ContextTokens == PostCompact {
-		// Just compacted: there is no figure to show, and the cache segment
-		// already says when. The gauge returns with the next response.
-		return ""
-	}
 	tokens := *scan.ContextTokens
+	if tokens == PostCompact {
+		// Just compacted: no response has measured the new window yet. Show
+		// the size it had reached, if it was kept, in the same form as every
+		// other line; the "compacted" heading says it is the old figure. The
+		// gauge shows the new window with the next response.
+		if scan.BeforeCompaction <= 0 {
+			return ""
+		}
+		tokens = scan.BeforeCompaction
+	}
 	limit := ContextLimit(payload)
 	if limit == 0 {
 		// No window reported (an older Claude Code): the count is still true,
@@ -780,6 +786,14 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	// The single read. Everything transcript-derived below comes off this
 	// one scan; nothing after this line may re-read the transcript.
 	scan := ScanTranscript(payload.TranscriptPath, currentModel)
+	// A real figure is kept for a compaction to show; a compaction reads it back.
+	if scan.ContextTokens != nil {
+		if *scan.ContextTokens > 0 {
+			rememberContext(home, sessionID, *scan.ContextTokens)
+		} else if *scan.ContextTokens == PostCompact {
+			scan.BeforeCompaction = recallContext(home, sessionID)
+		}
+	}
 	// The TTL is Claude Code's own report, a measurement taken by the
 	// program that made the request. A payload without one (Claude Code
 	// older than 2.1.251, or no response yet) shows the clock on the 1h

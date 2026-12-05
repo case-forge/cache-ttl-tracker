@@ -1214,3 +1214,30 @@ func TestCompactedIsBoldGreenAndTheAgeAndTimeAreGreenNotBold(t *testing.T) {
 		t.Errorf("only the heading is bold: %q", raw)
 	}
 }
+
+func TestACompactionShowsTheSizeTheContextHadReached(t *testing.T) {
+	home := t.TempDir()
+	dir := t.TempDir()
+	before := writeLines(t, dir, "before.jsonl",
+		turnRecord("claude-opus-5", 1000, 0, 200000, "2026-07-26T16:00:00.000Z", false))
+	if out := plain(render(t, home, before, "claude-opus-5", 2, false)); !strings.Contains(out, "context 201k") {
+		t.Fatalf("setup: the ordinary line should show the figure, got %q", out)
+	}
+	compact, _ := json.Marshal(map[string]any{"type": "user", "isCompactSummary": true, "timestamp": "2026-07-26T16:20:00.000Z", "message": map[string]any{"content": "s"}})
+	after := writeLines(t, dir, "after.jsonl",
+		turnRecord("claude-opus-5", 1000, 0, 200000, "2026-07-26T16:00:00.000Z", false), string(compact))
+	out := plain(render(t, home, after, "claude-opus-5", 2, false))
+	if !strings.Contains(out, "cache: compacted ") || !strings.Contains(out, "context 201k") {
+		t.Errorf("a compaction should keep the last figure in the usual form: %q", out)
+	}
+}
+
+func TestACompactionWithNoFigureKeptShowsNone(t *testing.T) {
+	home := t.TempDir()
+	dir := t.TempDir()
+	compact, _ := json.Marshal(map[string]any{"type": "user", "isCompactSummary": true, "timestamp": "2026-07-26T16:20:00.000Z", "message": map[string]any{"content": "s"}})
+	path := writeLines(t, dir, "after.jsonl", string(compact))
+	if out := plain(render(t, home, path, "claude-opus-5", 2, false)); strings.Contains(out, "context") {
+		t.Errorf("nothing was kept, so nothing is invented: %q", out)
+	}
+}
