@@ -273,8 +273,10 @@ running time since, not a countdown. A compaction replaces the conversation
 with a short summary, so the window is small and cheap to rebuild; the cache
 still warm behind it holds the conversation that was just replaced, so a
 countdown would only look like a warning with nothing to act on. The
-context gauge is left out as well, because there is no figure until then. The
-next response brings the clock and the gauge back.
+context gauge keeps showing the size the conversation had reached before the
+compaction, in the usual form (`context 612k/968k 63%`); beside the
+`compacted` heading it reads as what it was, not the new window. It is blank if
+no figure had been seen. The next response brings the clock and the gauge back.
 
 ## Rewrites
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+After a compaction the context gauge keeps showing the size the conversation had
+reached, in the usual form, instead of going blank until the next response. The
+status line keeps the latest figure in `<session>.context`, rewritten only when it
+changes.
+
 ## 1.7.1
 
 The icon moves to `.claude-plugin/icon.png`, where Anthropic's directory expects

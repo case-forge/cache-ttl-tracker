@@ -44,6 +44,7 @@ running and the fetch is retried at most hourly.
 | The same settings files, and your `~/.claude/settings.json` | Read by the status line on each refresh for the autocompact threshold: `autoCompactWindow`, `modelSettings.<model>.autoCompactWindow` and `env.CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Nothing else in them is decoded, kept or written anywhere. |
 | The same transcript, last 8 MiB | Read by the `Stop` hook for the last automatic compaction: its time, size and the model before it. Nothing else is kept. |
 | `~/.claude/cache-ttl-tracker/<session>.json` | Its own cache-touch timestamps. |
+| `~/.claude/cache-ttl-tracker/<session>.context` | Its own: the latest context size seen, one number, so a compaction can show the size it had reached. |
 | `~/.claude/cache-ttl-overage-monitor.on`, `~/.claude/cache-ttl-tracker-quiet` | Presence-only flag files. |
 
 **Files it writes**
