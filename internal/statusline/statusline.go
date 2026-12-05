@@ -240,7 +240,7 @@ var modelDateSuffix = regexp.MustCompile(`-\d{8}$`)
 // id the API answered with. Comparing the two literally fails for every
 // record, which silently reports a permanent model switch: observed live
 // with a 1M-context variant, where every usage block got skipped and the
-// line read "new model: full write next turn" on every turn of a session
+// line read "new model / full write next turn" on every turn of a session
 // actually serving hundreds of thousands of cached-read tokens.
 func normalizeModelID(id string) string {
 	text := strings.TrimSpace(strings.ToLower(id))
@@ -841,7 +841,7 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	// the urgent closing stretch, and compacting a window with no warm
 	// cache behind it saves nothing.
 	if ModelSwitched(scan, currentModel) {
-		fmt.Fprintf(stdout, "%s%s%scache: cold%s %snew model: full write next turn%s%s\n",
+		fmt.Fprintf(stdout, "%s%s%scache: cold%s %snew model / full write next turn%s%s\n",
 			model, Red, Bold, Reset, Red, Reset, trailer)
 		return
 	}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+The line after a model switch reads `new model / full write next turn`, with a slash
+like the rest of the cache segment, not a colon.
+
 ## 1.7.1
 
 The icon moves to `.claude-plugin/icon.png`, where Anthropic's directory expects
