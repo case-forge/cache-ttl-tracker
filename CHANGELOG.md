@@ -12,8 +12,8 @@ like the rest of the cache segment, not a colon.
 
 ## 1.7.1
 
-The icon moves to `.claude-plugin/icon.png`, where Anthropic's directory expects
-it. Nothing else changes.
+The icon moves into the `.claude-plugin` folder, where Anthropic's directory
+expects it. Nothing else changes.
 
 ## 1.7.0
 
