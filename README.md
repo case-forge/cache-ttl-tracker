@@ -33,6 +33,15 @@ keeps showing the size the context had reached.
 
 ![Sonnet 5.5 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
 
+**Idle compaction during a usage limit.** While a five-hour or weekly limit is in
+force no compaction can happen, because its request would be refused too. The
+line names the limit and when it lifts, and says `idle compaction on hold`
+until the 54 minutes are up, then `idle compaction skipped`. The clock then
+runs as the ordinary one-hour clock, to `cold`. The last row is the same session
+after the limit lifted.
+
+![Sonnet 5.5 during a five-hour limit: on hold, on hold, skipped, skipped, then the limit lifted](docs/statusline-5-usage-limit.png)
+
 **Five-minute TTL.** The same stages on a scale of minutes.
 
 ![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-3-five-minute-ttl.png)
