@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.7.2
+
+The plugin can be installed from CaseForge's own marketplace:
+`/plugin marketplace add case-forge/cache-ttl-tracker`, then
+`/plugin install cache-ttl-tracker@caseforge`.
+
+A marketplace install lives in a folder named after its version, so the
+`SessionStart` hook now moves your `statusLine` entry to the new folder after an
+update. It only changes an entry that points at an older marketplace copy of this
+plugin, and backs `settings.json` up first.
 
 After a compaction the context gauge keeps showing the size the conversation had
 reached, in the usual form, instead of going blank until the next response. The

@@ -85,6 +85,11 @@ func Run(home, binDir string, stdout io.Writer) error {
 	command := StatusLineCommand(binDir)
 	want := desiredBlock(command)
 
+	if Repoint(home, binDir) {
+		fmt.Fprintf(stdout, "Updated the statusLine in %s to this version:\n  %s\n", path, command)
+		return nil
+	}
+
 	raw, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return createFresh(path, want, command, stdout)
