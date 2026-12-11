@@ -89,6 +89,19 @@ reads, writes and fetches, and [PRIVACY.md](PRIVACY.md) for the short version.
 
 ## Install
 
+In Claude Code:
+
+```
+/plugin marketplace add case-forge/cache-ttl-tracker
+/plugin install cache-ttl-tracker@caseforge
+```
+
+Start a new session and ask Claude: *"set up the cache-ttl-tracker status line"*.
+To update, run `/plugin marketplace update caseforge`, then
+`/plugin update cache-ttl-tracker@caseforge`.
+
+Or clone it, in which case updating is `git pull`:
+
 ```sh
 git clone https://github.com/case-forge/cache-ttl-tracker.git ~/.claude/skills/cache-ttl-tracker
 ```
@@ -116,7 +129,7 @@ git clone https://github.com/case-forge/cache-ttl-tracker.git ~/.claude/skills/c
 > Remove-Item -Recurse "$HOME\~"   # check it is empty first
 > ```
 
-That is the whole install, and updating is `git pull`. **Nothing to build:
+Either way there is **nothing to build:
 no Go toolchain, no interpreter.** `bin/cache-ttl-tracker` is a small `sh`
 dispatcher that fetches the prebuilt binary matching your machine from this
 repo's [GitHub Releases](https://github.com/case-forge/cache-ttl-tracker/releases),
@@ -410,7 +423,8 @@ applies to your very next message.
 
 ## Status
 
-Public. Not yet in Anthropic's plugin directory; install by cloning, as above.
+Public. Not yet in Anthropic's plugin directory; install from the CaseForge
+marketplace or by cloning, as above.
 The pictures above are live output from the current build.
 
 It began as a Python script for my own use and was rewritten in Go for the

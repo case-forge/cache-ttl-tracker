@@ -16,6 +16,7 @@ jobs:
       - name: JSON validity (plugin.json, hooks.json)
         run: |
           jq empty .claude-plugin/plugin.json
+          jq empty .claude-plugin/marketplace.json
           jq empty hooks/hooks.json
 
       - name: go vet

@@ -60,7 +60,10 @@ running and the fetch is retried at most hourly.
 - `~/.claude/settings.json`, **only** when you explicitly run
   `cache-ttl-tracker install`. It backs the file up to `settings.json.bak`
   first, re-parses the result before writing, and refuses to touch a file it
-  cannot parse. If it creates the file it uses `0600`.
+  cannot parse. If it creates the file it uses `0600`. The one other write:
+  after a marketplace update, the `SessionStart` hook changes a `statusLine`
+  command that points at an older version of this plugin to the current one,
+  after the same backup. Nothing else in the file changes.
 
 **What it deliberately does not do:** read your prompts or responses beyond
 the token accounting above, execute anything from the transcript, write

@@ -1,0 +1,14 @@
+{
+  "name": "caseforge",
+  "description": "Claude Code plugins by CaseForge.",
+  "owner": {
+    "name": "CaseForge"
+  },
+  "plugins": [
+    {
+      "name": "cache-ttl-tracker",
+      "source": "./",
+      "description": "Shows in your status line whether your next message will hit a warm prompt cache."
+    }
+  ]
+}

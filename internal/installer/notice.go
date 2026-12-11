@@ -68,6 +68,9 @@ func SessionStart(home, binDir string, stdout io.Writer) {
 	if home == "" {
 		return
 	}
+	// Before anything else: an update must not leave the status line running
+	// the old copy, whether or not the notice is wanted.
+	Repoint(home, binDir)
 	if _, err := os.Stat(QuietFlagPath(home)); err == nil {
 		return
 	}
