@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.0
+
+A subagent's tool calls no longer reset the main conversation's clock. A subagent
+has a cache of its own, so a long one could leave the line reading `warm` after the
+main cache had gone cold.
+
+Once a turn has finished, the clock uses the expiry Claude Code reports
+(`prompt_cache.expires_at`, 2.1.251 and later). It also works straight away when the
+plugin is installed part-way through a session.
+
+A rewrite says why it happened when Claude Code knows: `$$ 300k (tools changed)`.
+
+A cold cache says what the next message will re-write: `next $$ 312k`.
+
+During a usage limit the line no longer names the limit or comments on idle
+compaction, which Claude Code reports itself. The clock still runs from the last
+message that was really answered.
+
+The manifest has a display name and lists the hosts the download uses.
+
 ## 1.7.2
 
 The plugin can be installed from CaseForge's own marketplace:

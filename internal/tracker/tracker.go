@@ -48,7 +48,13 @@ type HookPayload struct {
 	SessionID      string `json:"session_id"`
 	HookEventName  string `json:"hook_event_name"`
 	TranscriptPath string `json:"transcript_path"`
+	AgentID        string `json:"agent_id"` // set only inside a subagent
 }
+
+// SubagentEvent stands for any hook fired inside a subagent. A subagent has a
+// cache of its own: its tool calls say nothing about the main conversation's,
+// which goes on ageing while the subagent works.
+const SubagentEvent = "subagent"
 
 // ParsePayload is best-effort: malformed or empty stdin yields a "default"
 // session id and an empty event name rather than an error, matching a hook
@@ -57,7 +63,11 @@ func ParsePayload(r io.Reader) (sessionID, eventName, transcriptPath string) {
 	data, _ := io.ReadAll(r)
 	var payload HookPayload
 	_ = json.Unmarshal(data, &payload)
-	return state.SanitizeSessionID(payload.SessionID), payload.HookEventName, payload.TranscriptPath
+	event := payload.HookEventName
+	if payload.AgentID != "" {
+		event = SubagentEvent
+	}
+	return state.SanitizeSessionID(payload.SessionID), event, payload.TranscriptPath
 }
 
 // Run records the cache touch for one hook invocation. stateDir/home come
@@ -66,6 +76,9 @@ func Run(stateDir, overageFlagPath string, now time.Time, sessionID, eventName s
 	statePath := filepath.Join(stateDir, sessionID+".json")
 
 	switch eventName {
+	case SubagentEvent:
+		return
+
 	case "UserPromptSubmit":
 		// The cache is refreshed by the request this prompt triggers, the
 		// moment it is sent, not when (or whether) the answer finishes. Only
@@ -74,6 +87,7 @@ func Run(stateDir, overageFlagPath string, now time.Time, sessionID, eventName s
 		// measures the gap it always measured.
 		cs, _ := state.Read(statePath)
 		cs.LastPromptUTC = state.FormatTimestamp(now)
+		cs.Answered = false
 		state.Write(stateDir, statePath, cs)
 		return
 
@@ -121,6 +135,7 @@ func Run(stateDir, overageFlagPath string, now time.Time, sessionID, eventName s
 	state.Write(stateDir, statePath, state.CacheState{
 		LastMessageUTC:  state.FormatTimestamp(now),
 		PostRedReminder: nextReminder,
+		Answered:        eventName == "Stop",
 	})
 }
 

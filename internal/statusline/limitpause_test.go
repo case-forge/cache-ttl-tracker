@@ -94,8 +94,8 @@ func TestARefusalNewerThanEveryResponseIsAPause(t *testing.T) {
 	if p.ServedBefore == nil || !p.ServedBefore.Equal(served) {
 		t.Errorf("ServedBefore = %v, want %v", p.ServedBefore, served)
 	}
-	if p.ResetsAt == nil || !p.ResetsAt.Equal(resets) || p.Kind != "five_hour" {
-		t.Errorf("resets %v kind %q", p.ResetsAt, p.Kind)
+	if p.ResetsAt == nil || !p.ResetsAt.Equal(resets) {
+		t.Errorf("resets %v", p.ResetsAt)
 	}
 	// The placeholder is not a model and has no window.
 	if scan.NewestModel != pauseModel {
@@ -193,12 +193,8 @@ func TestAMessageSentDuringAPauseDoesNotRestartTheClock(t *testing.T) {
 	if strings.Contains(out, "warm") {
 		t.Errorf("a refused message warmed the cache: %q", out)
 	}
-	want := "5-hour limit until " + resets.In(displayTZ()).Format("15:04")
-	if !strings.Contains(out, want) {
-		t.Errorf("missing %q in %q", want, out)
-	}
-	if strings.Contains(out, "idle compaction") {
-		t.Errorf("nothing was armed, so nothing to say about idle compaction: %q", out)
+	if strings.Contains(out, "limit") || strings.Contains(out, "idle compaction") {
+		t.Errorf("Claude Code reports the limit itself, the line only keeps the true clock: %q", out)
 	}
 }
 
@@ -212,43 +208,16 @@ func TestWithoutAPauseTheSameTouchIsWarm(t *testing.T) {
 	}
 }
 
-func TestAWeeklyLimitAndAnUnnamedOneAreNamed(t *testing.T) {
+func TestNoCompactionIsForecastDuringAPause(t *testing.T) {
 	now := time.Now().UTC()
-	dir := t.TempDir()
-	served := turnRecord(pauseModel, 0, 0, 100_000, stampOf(now.Add(-20*time.Minute)), false)
-	weekly := writeLines(t, dir, "w.jsonl", served, refusalRecord(now.Add(-10*time.Minute), "seven_day", now.Add(48*time.Hour)))
-	if out := renderPause(t, weekly, now.Add(-10*time.Minute), "2.1.250"); !strings.Contains(out, "weekly limit until ") {
-		t.Errorf("got %q", out)
-	}
-	bare := writeLines(t, dir, "b.jsonl", served, refusalRecord(now.Add(-10*time.Minute), "", time.Time{}))
-	out := renderPause(t, bare, now.Add(-10*time.Minute), "2.1.250")
-	if !strings.Contains(out, "/ usage limit") || strings.Contains(out, "until") {
-		t.Errorf("got %q", out)
-	}
-}
-
-func TestIdleCompactionIsOnHoldThenSkippedDuringAPause(t *testing.T) {
-	now := time.Now().UTC()
-	resets := now.Add(2 * time.Hour)
-	for _, c := range []struct {
-		idleMin int
-		want    string
-		not     string
-	}{
-		{53, "idle compaction on hold", "skipped"},
-		{55, "idle compaction skipped", "on hold"},
-	} {
-		served := now.Add(-time.Duration(c.idleMin) * time.Minute)
+	for _, idleMin := range []int{53, 55} {
+		served := now.Add(-time.Duration(idleMin) * time.Minute)
 		path := writeLines(t, t.TempDir(), "t.jsonl",
 			turnRecord(pauseModel, 0, 0, 250_000, stampOf(served), false),
-			refusalRecord(served.Add(time.Minute), "five_hour", resets))
+			refusalRecord(served.Add(time.Minute), "five_hour", now.Add(2*time.Hour)))
 		out := renderPause(t, path, served.Add(time.Minute+time.Second), "2.1.299")
-		if !strings.Contains(out, c.want) || strings.Contains(out, c.not) {
-			t.Errorf("%dm idle: got %q", c.idleMin, out)
-		}
-		// The compaction forecast would be false: its request is refused too.
-		if strings.Contains(out, "compacts ") || strings.Contains(out, "compacting") {
-			t.Errorf("%dm idle: a compaction was forecast during a pause: %q", c.idleMin, out)
+		if strings.Contains(out, "compact") || strings.Contains(out, "limit") {
+			t.Errorf("%dm idle: got %q", idleMin, out)
 		}
 	}
 }
