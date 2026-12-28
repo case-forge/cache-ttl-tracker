@@ -115,10 +115,14 @@ type Payload struct {
 
 // PromptCache is the part of the payload's prompt_cache object this tool
 // reads (Claude Code 2.1.251 and later). Claude Code computes it from the
-// cache token counts in the API's own responses, so its TTL is a measurement.
-// Nothing else in the object drives behaviour.
+// cache token counts in the API's own responses, so its figures are
+// measurements. See reported.go for the expiry, the miss and the rebuild.
 type PromptCache struct {
-	TTL string `json:"ttl"` // "5m" or "1h"
+	TTL           string     `json:"ttl"`        // "5m" or "1h"
+	ExpiresAt     *float64   `json:"expires_at"` // epoch seconds; null when the last response reported no cache tokens
+	LastMissAt    *float64   `json:"last_miss_at"`
+	LastMissCause *MissCause `json:"last_miss_cause"` // 2.1.260 and later
+	RecacheIfCold *float64   `json:"recache_tokens_if_cold"`
 }
 
 // ttlSeconds is the TTL Claude Code reports for the current cached prefix,
@@ -177,6 +181,7 @@ type ScanResult struct {
 	LastTouch        *time.Time  // when CurrentModel last had a turn here
 	ReadTokens       int         // cache_read_input_tokens on CurrentModel's last turn
 	TurnRewrite      int         // largest single request this turn that re-wrote most of its context
+	RewriteAt        *time.Time  // when that request was answered
 	CompactedAt      *time.Time  // newest compaction summary, when it carries a timestamp
 	BeforeCompaction int         // the last real window size kept before it; 0 when none was
 	Version          string      // Claude Code version stamped on the newest record
@@ -392,6 +397,11 @@ func ScanTranscript(transcriptPath, currentModel string) ScanResult {
 			if total > rewriteMinContext && read*10 < total {
 				if uncached := total - read; uncached > facts.TurnRewrite {
 					facts.TurnRewrite = uncached
+					facts.RewriteAt = nil
+					stamp, _ := record["timestamp"].(string)
+					if ts, err := time.Parse(time.RFC3339Nano, stamp); err == nil {
+						facts.RewriteAt = &ts
+					}
 				}
 			}
 		}
@@ -811,28 +821,34 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	ac := DetectAutoCompact(acVersion, currentModel, home, payload.workDir()).
 		Observed(state.Dir(home), currentModel, ContextLimit(payload), compaction.Load(state.Dir(home), sessionID), time.Now())
 	context := ContextSegmentFor(payload, scan, ac)
-	trailer := RewriteSegment(scan) + context
+	trailer := RewriteSegment(scan) + payload.missNote(scan) + context
 
 	stateDir := state.Dir(home)
 	statePath := filepath.Join(stateDir, sessionID+".json")
-	cs, err := state.Read(statePath)
-	if err != nil {
-		fmt.Fprintf(stdout, "%s%s%scache: no messages yet%s%s\n", model, Yellow, Bold, Reset, trailer)
-		return
-	}
-	last, err := cs.LastTouch()
-	if err != nil {
-		fmt.Fprintf(stdout, "%s%s%scache: no messages yet%s%s\n", model, Yellow, Bold, Reset, trailer)
-		return
-	}
-
 	now := time.Now().UTC()
+	cs, err := state.Read(statePath)
+	var last time.Time
+	if err == nil {
+		last, err = cs.LastTouch()
+	}
+	// The hooks have recorded nothing (the plugin was installed mid-session)
+	// but Claude Code knows when the cache was last used: go by that.
+	reported := payload.reportedTouch(now)
+	if err != nil && reported != nil {
+		last, err = *reported, nil
+	}
+	if err != nil {
+		fmt.Fprintf(stdout, "%s%s%scache: no messages yet%s%s\n", model, Yellow, Bold, Reset, trailer)
+		return
+	}
 
 	// A usage-limit pause: the hooks recorded touches for requests that were
 	// refused, so the clock goes back to the last response actually served.
 	pause := scan.Limit.Active(last, now)
 	if pause != nil {
 		last = pause.LastServed(last)
+	} else {
+		last = settleTouch(last, reported, cs.Answered)
 	}
 
 	// A compaction the hooks did not see (the PreCompact hook has not been
@@ -961,6 +977,14 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 		}
 	}
 
+	// Cold: the last turn's rewrite is history. What matters now is what the
+	// next message will re-write.
+	if elapsed >= float64(assumedTTL) && label == "cold" {
+		if next := payload.nextRewrite(); next != "" {
+			trailer = next + context
+		}
+	}
+
 	detailWeight := ""
 	if detailBold {
 		detailWeight = Bold
@@ -971,11 +995,6 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	}
 	if eta != "" {
 		eta = " / " + eta
-	}
-	if pause != nil {
-		if note := pause.Note(now, tz, idleArmed, elapsed); note != "" {
-			eta += " / " + note
-		}
 	}
 	fmt.Fprintf(stdout, "%s%s%s%s%s %s%s%s%s%s%s\n",
 		model, colour, Bold, heading, Reset,

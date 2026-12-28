@@ -23,6 +23,9 @@ type CacheState struct {
 	// Stop-time red-zone latch keeps reading exactly what it always read.
 	LastPromptUTC   string `json:"last_prompt_utc,omitempty"`
 	PostRedReminder bool   `json:"post_red_reminder"`
+	// Answered is true from the end of a turn until the next prompt: no request
+	// is under way, so Claude Code's reported expiry describes the newest one.
+	Answered bool `json:"answered,omitempty"`
 }
 
 // LastTouch is the newest of the recorded cache touches.

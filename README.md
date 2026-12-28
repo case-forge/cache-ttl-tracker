@@ -50,25 +50,20 @@ shown against the size the session compacts at
 ## Why it matters
 
 A cache hit costs a fraction of the base input price: 0.1x on most models,
-and less on some of the newest (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on
-Fable 5.1). Letting the cache go cold costs more than full price, because
+and less on some of the newest (0.05x on Opus 5.5 and 5.6 and Sonnet 5.5
+and 5.6, 0.025x on Fable 5.1 and 5.2). Letting the cache go cold costs more than full price, because
 rebuilding it is billed as a cache *write*: 1.25x base on a 5-minute TTL, 2x
 base on a 1-hour TTL, on every model. Staying warm is not a nice-to-have;
 going cold is the expensive outcome. See Anthropic's
 [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
 
-Claude Code reports the cache's TTL (`prompt_cache.ttl` in the status line
-payload, 2.1.251 and later) but not a countdown that starts at the moment a
-prompt is sent, and not the idle compaction deadline. So this takes the TTL
-from Claude Code and infers freshness from the time since the cache was last
-touched. Where the payload carries no TTL (an older Claude Code, or before the
-first response) it shows the clock on the one-hour default and names no TTL.
-It forecasts no expiry time, but once an hour has passed it adds `since HH:MM`,
-which is the last cache touch plus the assumed hour. That is deliberately
-approximate: for a session that has sat for hours or days, the 55 minutes
-between a 5-minute and a 1-hour TTL do not matter, and most plans use the
-1-hour TTL. The TTL and the forecast appear with the first response that
-reports one.
+Claude Code tells a status line how long its cache lives and when it last knew it
+to expire (2.1.251 and later), but not that a new request has just gone out, nor
+when idle compaction is due. So this uses Claude Code's own expiry once a turn has
+finished, and its hooks while a request is under way. With no figures from Claude
+Code (an older version, or before the first response) the clock runs on the
+one-hour default, names no TTL and forecasts no expiry; once an hour has passed it
+adds `since HH:MM`, the last cache touch plus the assumed hour.
 
 ## What it does
 
@@ -337,6 +332,13 @@ base input on every model), so the same marker is worth more on a pricier
 model. It works on any window: a 200K-window model can reach at most `$`, and
 a 1M-window model up to `$$$$$`. The colour is never the only signal.
 
+**Why it happened.** When Claude Code has worked out the cause (2.1.260 and later)
+it follows the figure: `$$ 300k (tools changed)`. No cause means it gave none.
+
+**What a cold cache will cost.** Once the cache is cold, the last turn's figure
+gives way to what your next message will re-write: `next $$ 312k`. It appears over
+50K tokens, when Claude Code gives the figure.
+
 ## Idle compaction
 
 Claude Code 2.1.299 added idle compaction: a conversation of 200K+ tokens left
@@ -382,15 +384,10 @@ sent:
   A message sent during the pause does not restart it. If the pause outlasts
   the TTL the line reads `cold`, which is what the first request afterwards
   will pay for.
-- **The line names the limit and when it lifts:**
-  `cache: cold 1h10m / since 23:45 (1h TTL) / 5-hour limit until 00:00`.
-- **Idle compaction is reported, not assumed.** A compaction is a request too,
-  so none happens while the limit is in force. Where one was due, the line
-  adds `idle compaction on hold` until the 54 minutes are up and
-  `idle compaction skipped` after them, in place of the `compacts HH:MM`
-  forecast.
-- **Once the reset time has passed** the note goes and the true clock stays
-  until the next response is served.
+- **No compaction is forecast.** A compaction is a request too, so none happens
+  while the limit is in force.
+
+The line says nothing about the limit itself, because Claude Code already does.
 
 The pause is read from the transcript, where Claude Code records each refusal
 (`"apiError": "usage_limit_reached"`, with the limit and its reset time). That
@@ -430,11 +427,9 @@ The pictures above are live output from the current build.
 It began as a Python script for my own use and was rewritten in Go for the
 startup cost (see [Why Go](#install)); the two have long since diverged.
 
-**Known limitation.** The TTL is measured, but the clock is still elapsed
-time since the last prompt, tool call or turn end. Claude Code's
-`prompt_cache.expires_at` and `warm` are not used: `expires_at` is computed
-from the last response rather than from the prompt that refreshed the cache,
-and neither accounts for idle compaction.
+**Known limitation.** Claude Code dates its expiry from the end of its last
+response, while the cache was refreshed when the request went out. After a long
+answer the cache can therefore go cold a little before the clock says so.
 
 ## Licence
 

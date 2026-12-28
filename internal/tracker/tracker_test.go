@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -248,5 +249,35 @@ func TestTheStopLatchIsStillMeasuredFromTheLastMessageNotThePrompt(t *testing.T)
 
 	if !readState(t, statePath).PostRedReminder {
 		t.Error("a 59m gap ended by a Stop must still latch the reminder")
+	}
+}
+
+func TestOnlyAFinishedTurnIsAnswered(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "s.json")
+	for _, step := range []struct {
+		event string
+		want  bool
+	}{{"UserPromptSubmit", false}, {"PostToolUse", false}, {"Stop", true}, {"UserPromptSubmit", false}, {"Stop", true}, {"PreCompact", false}} {
+		Run(dir, filepath.Join(dir, "flag"), time.Now(), "s", step.event)
+		cs, err := state.Read(path)
+		if err != nil || cs.Answered != step.want {
+			t.Errorf("after %s: answered %v (%v), want %v", step.event, cs.Answered, err, step.want)
+		}
+	}
+}
+
+func TestASubagentsToolCallDoesNotTouchTheMainCache(t *testing.T) {
+	dir := t.TempDir()
+	then := time.Now().Add(-10 * time.Minute)
+	Run(dir, filepath.Join(dir, "flag"), then, "s", "Stop")
+	id, event, _ := ParsePayload(strings.NewReader(`{"session_id":"s","hook_event_name":"PostToolUse","agent_id":"a1"}`))
+	Run(dir, filepath.Join(dir, "flag"), time.Now(), id, event)
+	cs, err := state.Read(filepath.Join(dir, "s.json"))
+	if err != nil || cs.LastMessageUTC != state.FormatTimestamp(then) || !cs.Answered {
+		t.Errorf("the main conversation's touch moved: %+v (%v)", cs, err)
+	}
+	if _, event, _ := ParsePayload(strings.NewReader(`{"session_id":"s","hook_event_name":"PostToolUse"}`)); event != "PostToolUse" {
+		t.Errorf("the main conversation's own tool call is %q", event)
 	}
 }

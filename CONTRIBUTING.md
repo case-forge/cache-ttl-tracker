@@ -51,6 +51,10 @@ fails without it, including the boundary values for any threshold.
   Claude Code uses it to decide whether an installed plugin is out of date.
   The dispatcher fetches the release named `v<version>`, so the tag and the
   version must match.
+- `prompt_cache.expires_at` is dated from the last response, so it is trusted only
+  after `Stop` (`CacheState.Answered`) or when it is later than the hooks' touch
+  (`settleTouch`). Mid-turn the hooks are newer.
+- A hook with an `agent_id` is a subagent's and never touches the main clock.
 - The TTL comes only from the payload's `prompt_cache.ttl`. Do not infer it
   from the transcript, and do not save it to a file. Without one, the clock
   runs on the 1h default and `since HH:MM` (last touch plus 1h, shown once an

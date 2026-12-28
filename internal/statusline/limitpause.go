@@ -1,9 +1,6 @@
 package statusline
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 // A usage-limit pause, as Claude Code records it in the transcript. When the
 // plan's five-hour or weekly allowance runs out, every request is refused
@@ -21,6 +18,7 @@ import (
 //
 // So while the newest response in the transcript is a refusal, the clock runs
 // from the last response that was actually served, whatever the hooks say.
+// The line does not mention the limit: Claude Code already says so itself.
 // This is read from the same single tail scan as everything else.
 //
 // The record's shape is Claude Code's, not an API contract. If it changes,
@@ -39,7 +37,6 @@ type LimitPause struct {
 	RefusedAt      time.Time  // newest refusal
 	FirstRefusedAt time.Time  // oldest refusal of the same run that the tail holds
 	ResetsAt       *time.Time // when the limit lifts, if the record says
-	Kind           string     // rate_limit_info.rateLimitType, e.g. "five_hour"
 	ServedBefore   *time.Time // newest served response older than the run
 }
 
@@ -56,7 +53,6 @@ func limitRefusal(record map[string]any) (LimitPause, bool) {
 	pause := LimitPause{RefusedAt: at, FirstRefusedAt: at}
 	params, _ := record["apiErrorParams"].(map[string]any)
 	info, _ := params["rate_limit_info"].(map[string]any)
-	pause.Kind, _ = info["rateLimitType"].(string)
 	if secs := asInt(info["resetsAt"]); secs > 0 {
 		resets := time.Unix(int64(secs), 0).UTC()
 		pause.ResetsAt = &resets
@@ -104,47 +100,4 @@ func (p *LimitPause) LastServed(touch time.Time) time.Time {
 		return p.FirstRefusedAt
 	}
 	return touch
-}
-
-// Lifted reports whether the limit's own reset time has passed. An unknown
-// reset time is never "lifted": only a served response ends that pause.
-func (p *LimitPause) Lifted(now time.Time) bool {
-	return p.ResetsAt != nil && !now.Before(*p.ResetsAt)
-}
-
-// limitName is the limit in the words Claude Code uses for it.
-func limitName(kind string) string {
-	switch {
-	case kind == "five_hour":
-		return "5-hour limit"
-	case strings.HasPrefix(kind, "seven_day"):
-		return "weekly limit"
-	}
-	return "usage limit"
-}
-
-// Note is the status line's account of the pause: which limit, until when,
-// and what became of idle compaction. Empty once the limit has lifted, when
-// there is nothing left to say but the true clock.
-//
-// Idle compaction needs a request of its own to write the summary, and that
-// request is refused like any other, so none happens while the limit is in
-// force. idleArmed says one would otherwise have been expected; before the
-// 54 minutes it is "on hold", after them "skipped".
-func (p *LimitPause) Note(now time.Time, tz *time.Location, idleArmed bool, elapsed float64) string {
-	if p.Lifted(now) {
-		return ""
-	}
-	note := limitName(p.Kind)
-	if p.ResetsAt != nil {
-		note += " until " + p.ResetsAt.In(tz).Format("15:04")
-	}
-	if idleArmed {
-		if elapsed < IdleCompactAfterSeconds {
-			note += ", idle compaction on hold"
-		} else {
-			note += ", idle compaction skipped"
-		}
-	}
-	return note
 }
