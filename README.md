@@ -43,13 +43,6 @@ For the most reliable answer, run `/usage` and paste the `Prompt cache (main)` l
 Nothing. The plugin is text and an icon: no hooks, scripts, executables, MCP servers or
 dependencies. See [PRIVACY.md](PRIVACY.md).
 
-## Try it from a clone
-
-```sh
-git clone --branch directory https://github.com/case-forge/cache-ttl-tracker.git
-claude --plugin-dir ./cache-ttl-tracker
-```
-
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). CaseForge publishes this
