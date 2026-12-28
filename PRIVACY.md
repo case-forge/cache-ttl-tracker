@@ -1,37 +1,21 @@
 # Privacy
 
-cache-ttl-tracker runs on your machine and sends nothing anywhere. It has no
-server, no account, no analytics and no telemetry. This page says what it reads,
-what it keeps and the one network request it makes. The same facts, in more
-detail and with the exact file paths, are in [SECURITY.md](SECURITY.md).
+This note covers the skill-only version of cache-ttl-tracker, on the `directory`
+branch. The status line version on `main` has its own privacy note.
 
-## What it reads
+**The plugin collects nothing, stores nothing and sends nothing.** It is a set of
+written instructions for Claude. It contains no code, makes no network requests,
+and has no server, account, analytics or telemetry. CaseForge receives no data
+from your use of it.
 
-- **The session transcript** that Claude Code names in each hook, to find token
-  counts, cache timings, the Claude Code version, compactions and usage-limit
-  notices. It does not use the text of your prompts or responses, and does not
-  copy, store or transmit it.
-- **Claude Code settings files**, for a few named keys about compaction. Nothing
-  else in them is read or kept.
+The skill does not tell Claude to read your files, settings or session transcripts.
+It works from what you say in the conversation, including any `/usage` output you
+choose to paste.
 
-## What it keeps
+Your conversation with Claude, including anything you paste, is handled by Anthropic
+or your cloud provider under your agreement with them. This plugin does not change
+that.
 
-Small state files under `~/.claude/cache-ttl-tracker/`: timestamps, token
-counts, model names and window sizes. They stay on your machine. Delete the
-folder at any time and the plugin starts again from nothing. Retention is
-however long you leave the folder; the plugin does not upload or share it.
-
-## The one network request
-
-On first run, and again when the plugin's version changes, the install script
-downloads the program for your machine from this repository's GitHub Releases,
-together with a `SHA256SUMS` file used to check it. GitHub, as the host,
-receives that request in the way it receives any download, including your IP
-address; the plugin adds no identifier and sends no data about you or your
-sessions. The program itself makes no network connections.
-
-## Who is responsible
-
-CaseForge publishes this plugin. Questions or concerns:
-[open an issue](https://github.com/case-forge/cache-ttl-tracker/issues).
-Security reports are described in [SECURITY.md](SECURITY.md).
+CaseForge publishes this plugin. Questions:
+[open an issue](https://github.com/case-forge/cache-ttl-tracker/issues). Issues are
+public, so leave out anything private.

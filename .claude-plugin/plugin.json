@@ -1,25 +1,19 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "cache-ttl-tracker",
-  "version": "1.7.2",
-  "description": "Shows live in your statusline whether your next message hits a warm prompt cache or triggers an expensive rebuild. SETUP: the statusline needs one command after install (`bin/cache-ttl-tracker install`, or ask Claude to set it up), because Claude Code does not let plugins register a statusline themselves. The plugin prompts you for this on session start until it is configured.",
+  "displayName": "Cache TTL Tracker",
+  "version": "1.0.0",
+  "description": "A skill that explains prompt-cache state and cost: whether the cache is likely warm or cold, what the next message costs either way, what caused a miss, and which cache lifetime fits how you work. Instructions only: it runs nothing and sends nothing.",
   "author": {
     "name": "CaseForge",
     "email": "271531355+case-forge@users.noreply.github.com"
   },
-  "homepage": "https://github.com/case-forge/cache-ttl-tracker",
+  "homepage": "https://github.com/case-forge/cache-ttl-tracker/tree/directory",
   "repository": "https://github.com/case-forge/cache-ttl-tracker",
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/case-forge/cache-ttl-tracker#readme",
+  "documentationUrl": "https://github.com/case-forge/cache-ttl-tracker/blob/directory/README.md",
   "supportUrl": "https://github.com/case-forge/cache-ttl-tracker/issues",
-  "privacyPolicyUrl": "https://github.com/case-forge/cache-ttl-tracker/blob/main/PRIVACY.md",
-  "keywords": [
-    "cache",
-    "prompt-cache",
-    "statusline",
-    "hooks",
-    "cost",
-    "observability"
-  ]
+  "privacyPolicyUrl": "https://github.com/case-forge/cache-ttl-tracker/blob/directory/PRIVACY.md",
+  "keywords": ["cache", "prompt-cache", "ttl", "cost", "tokens"]
 }
