@@ -17,8 +17,8 @@ time. Say which one your answer rests on.
 - **Reported.** In Claude Code 2.1.251 or later, `/usage` has a
   `Prompt cache (main)` line: requests, share of input served from cache, misses,
   and warm or cold with the lifetime in effect. From 2.1.260 it can also name the
-  likely cause of the last miss. Only the user can run `/usage`, so ask them to
-  paste that line. It covers the main conversation, not subagents.
+  likely cause of the last miss. Only the user can open `/usage`, so ask them to
+  paste that line. It covers the main conversation, not background requests.
 - **Inferred.** Otherwise ask how long ago the last response was, and which
   lifetime applies. Less time than the lifetime: probably warm. More: treat it as
   cold.
@@ -31,14 +31,14 @@ for it or label it as an assumption.
 There are two: 5 minutes and 1 hour. Every request that hits the cache restarts
 the timer at no extra charge. Claude Code's defaults are:
 
-| Requests | Claude subscription, within plan usage | Usage credits, API key or cloud provider |
+| Requests | Claude subscription, within plan usage | Usage credits, direct API billing or cloud provider |
 | - | - | - |
 | Main conversation | 1 hour | 5 minutes |
-| Subagents and most other background requests | 5 minutes | 5 minutes |
+| Most background requests | 5 minutes | 5 minutes |
 
-In Claude Code 2.1.242 or later the user can override these with the
-`promptCacheTtl` setting (main conversation) and `subagentPromptCacheTtl`
-(everything else). Each takes `5m` or `1h`. Direct API calls get 5 minutes unless
+In Claude Code 2.1.242 or later the user can choose either lifetime, separately for
+the main conversation and for everything else. The first page under Sources names
+the two options. Direct API calls get 5 minutes unless
 `cache_control` sets `"ttl": "1h"`.
 
 ## What it costs
@@ -74,8 +74,8 @@ To estimate the next message's input cost for a context of N tokens:
 - warm: N / 1,000,000 x read price
 - cold: N / 1,000,000 x write price for the lifetime in effect
 
-Example, 200,000 tokens on Opus 5.6 with the 1-hour lifetime: $0.04 warm, $1.60
-cold. New input and output are extra in both cases, and one turn can send several
+Example, 200,000 tokens on Opus 5.6 with the 1-hour lifetime: 0.04 USD warm,
+1.60 USD cold. New input and output are extra in both cases, and one turn can send several
 requests, each reading the context again.
 
 On a subscription within plan usage these dollars are not a bill. Give them as
@@ -105,15 +105,15 @@ Check time first: was the gap longer than the lifetime? If not, look for:
 - a model switch, including `opusplan` entering or leaving plan mode
 - turning fast mode on or off
 - an effort change, on models or setups that do not keep the cache
-- tool definitions changing, such as an MCP server connecting when tool search is
+- tool definitions changing, such as a connector being added when tool search is
   off
 - compaction, which rebuilds the conversation part on purpose
 - old images being dropped from a long conversation
 - in API code: a timestamp or ID in the system prompt, unstable JSON key order, or
   a tool list that varies between requests
 
-These do not cause a miss: editing files, editing the project's main CLAUDE.md
-mid-session, changing permission mode (except with `opusplan`), invoking a skill
+These do not cause a miss: editing files, editing the project's main
+instructions file mid-session, changing permission mode (except with `opusplan`), invoking a skill
 that sets no other model, and `/rewind`.
 
 ## Giving advice
@@ -132,8 +132,8 @@ that sets no other model, and `/rewind`.
 - **Keep-alive messages:** do not recommend them by default. Each one re-reads the
   whole context and generates output.
 
-Claude Code can compact a long idle conversation by itself on the 1-hour lifetime;
-the `idleCompaction` setting controls that.
+Claude Code can compact a long idle conversation by itself on the 1-hour lifetime.
+The user can turn that off.
 
 Do not change settings unless the user asks.
 

@@ -10,7 +10,7 @@ Claude re-reads the whole conversation on every request. While the cache is warm
 that costs a small fraction of the normal input price. After it expires (5 minutes
 or 1 hour without use), the next message writes everything again at 1.25 or 2 times
 the input price. For 200,000 tokens on Opus 5.6 with the 1-hour lifetime, that is
-about $0.04 warm and $1.60 cold at list price.
+about 0.04 USD warm and 1.60 USD cold at list price.
 
 ## What to ask
 
@@ -22,9 +22,9 @@ Claude uses the skill when your question calls for it:
 - "Should I use the 5-minute or the 1-hour cache?"
 - "Should I compact before I stop for the day?"
 
-In Claude Code you can also run `/cache-ttl-tracker:prompt-cache`.
+In Claude Code you can also call the skill by name: `cache-ttl-tracker:prompt-cache`.
 
-For the most reliable answer, run `/usage` and paste the `Prompt cache (main)` line
+For the most reliable answer, open `/usage` and paste the `Prompt cache (main)` line
 (Claude Code 2.1.251 or later).
 
 ## What it does not do
@@ -38,10 +38,10 @@ For the most reliable answer, run `/usage` and paste the `Prompt cache (main)` l
   [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) is
   authoritative.
 
-## What it runs, sends or fetches
+## Privacy
 
-Nothing. The plugin is text and an icon: no hooks, scripts, executables, MCP servers or
-dependencies. See [PRIVACY.md](PRIVACY.md).
+The plugin is text and an icon. It contains no code and collects nothing. See
+[PRIVACY.md](PRIVACY.md).
 
 ## Licence
 
