@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "cache-ttl-tracker",
   "displayName": "Cache TTL Tracker",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A skill that explains prompt-cache state and cost: whether the cache is likely warm or cold, what the next message costs either way, what caused a miss, and which cache lifetime fits how you work. Instructions only: it runs nothing and sends nothing.",
   "author": {
     "name": "CaseForge",

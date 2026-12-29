@@ -8,7 +8,7 @@ written instructions for Claude. It contains no code, makes no network requests,
 and has no server, account, analytics or telemetry. CaseForge receives no data
 from your use of it.
 
-The skill does not tell Claude to read your files, settings or session transcripts.
+The skill does not tell Claude to read your files or past sessions.
 It works from what you say in the conversation, including any `/usage` output you
 choose to paste.
 

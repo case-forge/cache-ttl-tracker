@@ -1,6 +1,6 @@
 ---
 name: prompt-cache
-description: Explains prompt-cache state and cost in Claude Code and the Claude API. Use when the user asks whether their cache is warm or cold, when it expires, what the next message or a break will cost, why a turn was slow, expensive or a cache miss, whether to use the 5-minute or 1-hour lifetime, whether to compact or clear before stepping away, or what cache_read_input_tokens and cache_creation_input_tokens mean.
+description: Explains prompt-cache state and cost in Claude Code and the Claude API. Use when the user asks whether their cache is warm or cold, when it expires, what the next message or a break will cost, why a turn was slow, expensive or a cache miss, whether to use the 5-minute or 1-hour lifetime, whether to compact or clear before stepping away, or what the cache read and cache creation figures in API usage data mean.
 ---
 
 # Prompt-cache state and cost
@@ -39,7 +39,7 @@ the timer at no extra charge. Claude Code's defaults are:
 In Claude Code 2.1.242 or later the user can choose either lifetime, separately for
 the main conversation and for everything else. The first page under Sources names
 the two options. Direct API calls get 5 minutes unless
-`cache_control` sets `"ttl": "1h"`.
+the request asks for 1 hour.
 
 ## What it costs
 
@@ -83,11 +83,12 @@ relative weight: a cold turn uses far more than a warm one.
 
 ## Reading usage numbers
 
-- `cache_read_input_tokens`: served from cache.
-- `cache_creation_input_tokens`: written to cache. The `cache_creation` object
-  splits it into `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens`,
-  which shows the lifetime actually used.
-- `input_tokens`: only what was neither read nor written, not the whole prompt.
+The API reports three input counts:
+
+- Cache read: served from cache.
+- Cache creation: written to cache. It is also split into 5-minute and 1-hour
+  amounts, which shows the lifetime actually used.
+- Plain input: only what was neither read nor written, not the whole prompt.
 - Total input is the sum of the three.
 
 High reads with small writes are healthy. One large write is a rebuild. Large
@@ -113,8 +114,8 @@ Check time first: was the gap longer than the lifetime? If not, look for:
   a tool list that varies between requests
 
 These do not cause a miss: editing files, editing the project's main
-instructions file mid-session, changing permission mode (except with `opusplan`), invoking a skill
-that sets no other model, and `/rewind`.
+standing instructions mid-session, changing how much Claude may do without asking
+(except with `opusplan`), using a skill that picks no other model, and `/rewind`.
 
 ## Giving advice
 
@@ -135,7 +136,7 @@ that sets no other model, and `/rewind`.
 Claude Code can compact a long idle conversation by itself on the 1-hour lifetime.
 The user can turn that off.
 
-Do not change settings unless the user asks.
+Give advice only. Make changes when the user asks for them.
 
 ## Sources
 

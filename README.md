@@ -1,6 +1,6 @@
 # Cache TTL Tracker
 
-A Claude plugin with one skill, `prompt-cache`. It explains the state and cost of
+One skill for Claude, `prompt-cache`. It explains the state and cost of
 your prompt cache: whether your next message is likely to reuse cached context or
 pay to rebuild it, and what to do about it.
 
@@ -22,8 +22,6 @@ Claude uses the skill when your question calls for it:
 - "Should I use the 5-minute or the 1-hour cache?"
 - "Should I compact before I stop for the day?"
 
-In Claude Code you can also call the skill by name: `cache-ttl-tracker:prompt-cache`.
-
 For the most reliable answer, open `/usage` and paste the `Prompt cache (main)` line
 (Claude Code 2.1.251 or later).
 
@@ -32,7 +30,7 @@ For the most reliable answer, open `/usage` and paste the `Prompt cache (main)` 
 - It does not measure your cache. Claude cannot see the cache from inside a
   conversation, so without the `/usage` line the answer is an estimate from elapsed
   time, and the skill tells Claude to say so.
-- It has no live display. The status line version is a separate build on the
+- It has no live display. The status line version is on the
   [main branch](https://github.com/case-forge/cache-ttl-tracker/tree/main).
 - Its prices are Anthropic list prices checked on 2026-12-28. The
   [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) is
