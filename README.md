@@ -1,86 +1,17 @@
 # cache-ttl-tracker
 
-A Claude Code plugin that shows, live in your status line, whether your next
-message will hit a warm prompt cache or trigger an expensive rebuild.
+A Claude Code plugin that shows in your status line whether your next message will use a warm prompt cache or pay to rebuild a cold one.
 
 > [!IMPORTANT]
-> **The status line is not shown by default. One command turns it on:**
->
-> ```sh
-> ~/.claude/skills/cache-ttl-tracker/bin/cache-ttl-tracker install
-> ```
->
-> Or ask Claude: *"set up the cache-ttl-tracker status line"*.
->
-> Windows PowerShell, and why a plugin cannot do this itself:
-> [the setup step](#the-status-line-setup-step).
-
-Left to right: the model, the cache state with its timer, and how full the
-context is. Every picture below is real output of the status line. In the first three
-the same session is shown at six moments, so only the timer moves.
-
-**One-hour TTL.** Bold marks the fresher half of a colour: `warm` in bold green
-for 15 minutes, plain green to 30, `cooling` in bold yellow to 45, plain yellow
-to 55, `expiring` in bold red to 60, then `cold`. (Idle compaction is off here;
-at 200K tokens and over it changes the clock, as the next picture shows.)
+> **The status line is not shown until you turn it on.** After installing, start a new session and ask Claude: *"set up the cache-ttl-tracker status line"*.
 
 ![Opus 5.5 on a one-hour TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-1-cache-ageing-1h.png)
 
-**Idle compaction.** The clock counts to 54 minutes, when Claude Code compacts
-an idle conversation before its cache expires. `compacting in 4m` is the
-countdown and `50:30` is how long the cache has been idle. After it, `compacted`
-keeps showing the size the context had reached.
-
-![Sonnet 5.5 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
-
-**Five-minute TTL.** The same stages on a scale of minutes.
-
-![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-3-five-minute-ttl.png)
-
-**Rewrites and first lines.** `no messages yet` before the first response, then
-one `$` per 200K tokens re-written, from `$` to `$$$$$`, and last a switch to
-another model: `new model / full write next turn`.
-
-![Fable 5.2: no messages yet, then $ to $$$$$, then a switch to Haiku 5.5](docs/statusline-4-rewrite-cost.png)
-
-The context figure is green under 60%, yellow from 60% and red from 80%. It is
-shown against the size the session compacts at
-([the context gauge](#the-context-gauge)), here 968k on a 1M window.
+From left to right: the model, the cache state and its timer, and how full the context is.
 
 ## Why it matters
 
-A cache hit costs a fraction of the base input price: 0.1x on most models,
-and less on some of the newest (0.05x on Opus 5.5 and 5.6 and Sonnet 5.5
-and 5.6, 0.025x on Fable 5.1 and 5.2). Letting the cache go cold costs more than full price, because
-rebuilding it is billed as a cache *write*: 1.25x base on a 5-minute TTL, 2x
-base on a 1-hour TTL, on every model. Staying warm is not a nice-to-have;
-going cold is the expensive outcome. See Anthropic's
-[pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
-
-Claude Code tells a status line how long its cache lives and when it last knew it
-to expire (2.1.251 and later), but not that a new request has just gone out, nor
-when idle compaction is due. So this uses Claude Code's own expiry once a turn has
-finished, and its hooks while a request is under way. With no figures from Claude
-Code (an older version, or before the first response) the clock runs on the
-one-hour default, names no TTL and forecasts no expiry; once an hour has passed it
-adds `since HH:MM`, the last cache touch plus the assumed hour.
-
-## What it does
-
-- **Hooks** (`UserPromptSubmit`, `PostToolUse`, `Stop`, `PreCompact`) record
-  when the cache was last plausibly touched, per session. A prompt counts the
-  moment it is submitted, because that is when the request that refreshes the
-  cache goes out, whether or not an answer ever arrives.
-- **A status line** renders that as `warm` / `cooling` / `expiring` / `cold`
-  with a countdown, alongside a context-window gauge and a `$` marker when a
-  request re-wrote most of the context (see [Rewrites](#rewrites)).
-- **A `SessionStart` notice** tells you the status line needs setting up,
-  until it is. Then it goes quiet for good.
-
-No background processes and no telemetry. The tracker itself makes no network
-connections; only the install dispatcher fetches release binaries, from this
-repo's GitHub Releases. See [SECURITY.md](SECURITY.md) for exactly what it
-reads, writes and fetches, and [PRIVACY.md](PRIVACY.md) for the short version.
+Reading from the cache costs a tenth of the normal input price on most models, and less on some of the newest. Once the cache goes cold, your next message has to write it again, at 1.25 times the normal price on a 5-minute cache or twice the price on a 1-hour one. See Anthropic's [pricing page](https://platform.claude.com/docs/en/about-claude/pricing).
 
 ## Install
 
@@ -91,137 +22,38 @@ In Claude Code:
 /plugin install cache-ttl-tracker@caseforge
 ```
 
-Start a new session and ask Claude: *"set up the cache-ttl-tracker status line"*.
-To update, run `/plugin marketplace update caseforge`, then
-`/plugin update cache-ttl-tracker@caseforge`.
+Then turn the status line on, as in the box at the top. A plugin cannot do that itself.
 
-Or clone it, in which case updating is `git pull`:
+Turning it on adds one entry to `~/.claude/settings.json` and backs the file up first. If you already have a different status line, it leaves that alone and tells you what to change.
+
+To update, run `/plugin marketplace update caseforge`, then `/plugin update cache-ttl-tracker@caseforge`.
+
+It runs on Linux, macOS and Windows, on Intel/AMD and ARM. There is nothing to build.
+
+### Install by cloning
+
+On macOS and Linux:
 
 ```sh
 git clone https://github.com/case-forge/cache-ttl-tracker.git ~/.claude/skills/cache-ttl-tracker
-```
-
-> [!WARNING]
-> **On Windows, use PowerShell's `$HOME`, not `~`.** PowerShell does not
-> expand `~` when passing an argument to an external program such as
-> `git.exe`, so the tilde arrives literally and git creates a directory
-> actually *named* `~`. The clone appears to succeed, the plugin never
-> loads, and the giveaway is buried in git's own output:
-> `Cloning into '~/.claude/skills/cache-ttl-tracker'...` with the tilde
-> unexpanded.
->
-> ```powershell
-> git clone https://github.com/case-forge/cache-ttl-tracker.git "$HOME\.claude\skills\cache-ttl-tracker"
-> ```
->
-> If you have already done it the other way, the clone is sitting in
-> `C:\Users\YOU\~\.claude\skills\cache-ttl-tracker`. Move it rather than
-> re-cloning:
->
-> ```powershell
-> New-Item -ItemType Directory -Force -Path "$HOME\.claude\skills" | Out-Null
-> Move-Item "$HOME\~\.claude\skills\cache-ttl-tracker" "$HOME\.claude\skills\cache-ttl-tracker"
-> Remove-Item -Recurse "$HOME\~"   # check it is empty first
-> ```
-
-Either way there is **nothing to build:
-no Go toolchain, no interpreter.** `bin/cache-ttl-tracker` is a small `sh`
-dispatcher that fetches the prebuilt binary matching your machine from this
-repo's [GitHub Releases](https://github.com/case-forge/cache-ttl-tracker/releases),
-checks it against the release's `SHA256SUMS` (a file that does not match is
-never installed), and caches it beside itself, so every run after that uses the local copy
-with no network involved. It fetches the release named by the `version` in
-`.claude-plugin/plugin.json`, so after a `git pull` or a plugin update that
-moves the version on, the next run fetches the matching binary once and
-records which version it is. If that fetch fails, the binary you already
-have keeps running and the fetch is tried again at most hourly. Shipped: Linux
-amd64/arm64, macOS Intel/Apple Silicon, Windows amd64/arm64. On anything else,
-or if there is no binary and the fetch fails, the dispatcher exits naming
-the exact binary it looked for and the `go build` line that produces it,
-rather than failing silently.
-
-A newly cloned skills-directory plugin loads on your **next** session, so
-start Claude Code again after installing. It then appears as
-`cache-ttl-tracker@skills-dir`, and `/reload-plugins` picks up later changes
-without a restart. Confirm with `claude plugin list`.
-
-<details>
-<summary>Why Go, given it needs no runtime</summary>
-
-The status line runs at `refreshInterval: 1`, once per second per open
-session, so its startup cost is paid continuously rather than once. Measured
-on one machine with identical input against the Python implementation this
-replaced:
-
-| | per invocation |
-| --- | --- |
-| Python | 89ms |
-| Go | 7ms |
-
-That is roughly 8.9% of a CPU core held permanently per session, versus
-0.7%. It also removes the `python3 || python || py` fallback the old build
-needed to find an interpreter that might not exist, and which failed
-silently when none did.
-</details>
-
-<details>
-<summary>Building it yourself</summary>
-
-Only needed if you are changing the code, or are on a platform we do not
-ship. `make build` for your own machine, `make release` to cross-compile all
-six from any one machine. `make build` also records the plugin version beside
-the binary, so the dispatcher treats your build as current and does not
-replace it with the release copy. Without `make` (the dispatcher will then
-fetch the release for the plugin version over your build, unless you write
-the version to `bin/<binary>.version` yourself):
-
-```sh
-go build -ldflags="-s -w" -o "bin/cache-ttl-tracker-$(go env GOOS)-$(go env GOARCH)" ./cmd/cache-ttl-tracker
-```
-
-Never build to `bin/cache-ttl-tracker` itself. That path is the committed
-dispatcher, and overwriting it breaks every other platform.
-</details>
-
-## The status line setup step
-
-Run this once:
-
-```sh
 ~/.claude/skills/cache-ttl-tracker/bin/cache-ttl-tracker install
 ```
 
+On Windows, in PowerShell:
+
 ```powershell
-# Windows PowerShell, where ~ is not expanded for external programs
-& "$HOME\.claude\skills\cache-ttl-tracker\bin\cache-ttl-tracker-windows-amd64.exe" install
+git clone https://github.com/case-forge/cache-ttl-tracker.git "$HOME\.claude\skills\cache-ttl-tracker"
 ```
 
-It adds the `statusLine` entry to your `~/.claude/settings.json`, backing
-the file up first, preserving every other key and its ordering, and choosing
-the right command for your platform. Run it twice and it reports "already
-installed". If you already have a *different* status line configured,
-possibly another plugin's, it leaves it alone and prints what to change by
-hand, because that is your call rather than this plugin's.
+> [!WARNING]
+> **On Windows, use `$HOME`, not `~`.** PowerShell passes `~` to git as it is, so the clone goes into a folder actually named `~` and the plugin never loads. If that has happened, move the clone to the path above.
 
-You do not have to find this page to know about it: a `SessionStart` hook
-says the same thing once per session until it is configured, telling both
-you and Claude how to fix it. It recognises any spelling of a working setup
-and goes silent as soon as one exists. If you want the hooks but no status
-line, `touch ~/.claude/cache-ttl-tracker-quiet` and it never mentions it
-again.
+Start a new session after cloning. On Windows, ask Claude to set up the status line, as in the box at the top. To update, run `git pull`.
 
 <details>
-<summary>Why a plugin cannot register this itself</summary>
+<summary>Set the status line up by hand, or build the program yourself</summary>
 
-Not an oversight here. Claude Code has no such capability. There is no
-`statusLine` key in the `plugin.json` manifest, and `claude plugin validate
---strict` reports it as *"Unknown field 'statusLine'. Claude Code ignores it
-at load time"* (checked against 2.1.245). A plugin may ship its own root
-`settings.json`, but only the `agent` and `subagentStatusLine` keys are
-honoured there, and `subagentStatusLine` governs *subagent* status lines
-rather than the main session one.
-
-To do it by hand instead:
+Add this to `~/.claude/settings.json`. On Windows, use the full path to `cache-ttl-tracker-windows-amd64.exe` in the same `bin` folder, with forward slashes.
 
 ```json
 "statusLine": {
@@ -231,212 +63,56 @@ To do it by hand instead:
 }
 ```
 
-On Windows, point at the `.exe` rather than the dispatcher, which relies on
-Git Bash being the shell:
+To build it, run `make build`. Without `make`:
 
-```json
-"statusLine": {
-  "type": "command",
-  "command": "C:/Users/YOU/.claude/skills/cache-ttl-tracker/bin/cache-ttl-tracker-windows-amd64.exe statusline",
-  "refreshInterval": 1
-}
+```sh
+go build -ldflags="-s -w" -o "bin/cache-ttl-tracker-$(go env GOOS)-$(go env GOARCH)" ./cmd/cache-ttl-tracker
 ```
+
+Then write the plugin's version to `bin/<binary>.version`, or the released program replaces your build. Never build to `bin/cache-ttl-tracker` itself, which is the script that picks the right program.
 </details>
+
+## What you will see
+
+| Status line | Meaning |
+| --- | --- |
+| `warm`, `cooling`, `expiring` | The cache is live. The colour goes from green to yellow to red as time runs out. |
+| `cold` | The cache has expired, so your next message rebuilds it. |
+| `next $$ 312k` | What that rebuild will write, in tokens. |
+| `$` to `$$$$$` | This turn re-wrote most of the context: one `$` for every 200K tokens. |
+| `compacting in 4m` | Claude Code is about to compact an idle conversation. |
+| `compacted` | It has been compacted. The clock starts again with your next message. |
+| `context 312k/368k 85%` | How close the conversation is to being compacted. |
+
+**Idle compaction.** Claude Code compacts a large conversation that has been idle for about 54 minutes, so the clock counts to that instead of 60.
+
+![Sonnet 5.5 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
+
+**Five-minute cache.** The same stages, over five minutes.
+
+![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-3-five-minute-ttl.png)
+
+**Rewrites.** Before the first response, then each size of rewrite, then a switch to another model.
+
+![Fable 5.2: no messages yet, then $ to $$$$$, then a switch to Haiku 5.5](docs/statusline-4-rewrite-cost.png)
+
+[docs/how-it-works.md](docs/how-it-works.md) has the exact timings and rules.
 
 ## Settings
 
-There are none to set. The window comes from Claude Code, the clock is shown
-in your machine's own time zone (run with `TZ=Europe/London`, for example, to
-show another; the freshness maths is in UTC regardless), and the idle
-compaction behaviour follows Claude Code's own `idleCompaction` switch and
-floor. Installing asks you nothing.
+There are none you need to set. Two optional files change its behaviour:
 
-Two optional flag files exist, and are checked fresh on every call:
-`~/.claude/cache-ttl-tracker-quiet` (stop the setup notice) and
-`~/.claude/cache-ttl-overage-monitor.on` (see [Which TTL you are on](#which-ttl-you-are-on)).
+- `~/.claude/cache-ttl-tracker-quiet` stops the reminder to set up the status line.
+- `~/.claude/cache-ttl-overage-monitor.on` assumes a 5-minute cache when Claude Code does not report which one you have. Create it if you are in paid overage.
 
-## The clock
+## Known limitation
 
-The colour follows how much of the TTL has passed. Bold marks the fresher
-half of each colour. The words are `warm`, `cooling`, `expiring` and `cold`.
+After a long answer, the cache can go cold a little before the clock says so. Claude Code dates the expiry from the end of its response, but the cache was refreshed when the request went out.
 
-| Colour | 1-hour TTL | 5-minute TTL |
-| --- | --- | --- |
-| Green | 0 to 30 min | 0 to 2 min |
-| Yellow | 30 to 55 min | 2 to 4 min |
-| Red, bold (`expiring`) | 55 to 60 min | 4 to 5 min |
-| Red (`cold`) | 60 min and over | 5 min and over |
+## Privacy
 
-The 5-minute TTL has its own scale, one band per minute, because the same
-fractions of five minutes would leave only a few seconds of warning.
-
-## The context gauge
-
-The gauge is against the size the session compacts at, when that can be
-established, so `context 312k/368k 85%` rather than `312k/1M 31%`. Compaction
-fires about 32k short of the autocompact window, so that point is full. To
-find the window it takes
-`CLAUDE_CODE_AUTO_COMPACT_WINDOW`, then `autoCompactWindow` and
-`modelSettings.<model>.autoCompactWindow` from your settings files (what
-`/autocompact` writes), the highest layer first. `auto` or nothing means 400k
-on Claude Code 2.1.334 or later. On an older Claude Code, or with a threshold
-past the window, the gauge is against the whole window.
-
-The 32k and the 400k are checked against what happens. At the end of each turn
-the `Stop` hook looks in the last 8 MiB of the transcript for a compaction set
-off by size (not one asked for, nor an idle compaction), and from then on the
-size it fired at is full, for that model, window and setting. A default that
-moves therefore shows after one compaction. A compaction further back than
-8 MiB by the end of its turn is missed. The `--autocompact` flag never reaches
-a status line command: a session started with it shows the default until one of
-its compactions is seen, and that figure then also serves other sessions with
-the same model, window and settings until their next compaction.
-
-## After a compaction
-
-Until your next message the cache segment reads
-`cache: compacted 12:34 / since 14:32` (your machine's time), in green, with the
-heading in bold. The age is the same clock the cold state uses: `MM:SS` under
-an hour, then `5h05m`, `1d0h00m` from 24 hours, `1w1d8h05m`, up to
-`1y2mo3w4d5h06m` (`mo` is months, so `m` is only ever minutes); it is a
-running time since, not a countdown. A compaction replaces the conversation
-with a short summary, so the window is small and cheap to rebuild; the cache
-still warm behind it holds the conversation that was just replaced, so a
-countdown would only look like a warning with nothing to act on. The context
-gauge keeps showing the size the conversation had reached, as in the picture
-under [Idle compaction](#idle-compaction); it is blank if no figure had been
-seen. The next response brings the clock and the gauge back.
-
-## Rewrites
-
-When a request found under a tenth of its context in the cache and the context
-is over 50K tokens, most of the window was billed as a cache *write* instead
-of being read at a fraction of the price. That happens on a cold start, after a
-compaction, on a model switch, and when the cache went cold. The status line
-then shows dollar signs and the number of tokens re-written, for the rest of
-that turn:
-
-`$ 120k` is up to 200K re-written, `$$ 300k` up to 400K, `$$$ 412k` up to 600K,
-`$$$$ 700k` up to 800K and `$$$$$ 1.24M` over that. `$` is green, `$$` and `$$$`
-yellow, `$$$$` and `$$$$$` red; the last picture above shows all five.
-
-Only one rewrite is shown at a time: the largest one in the current turn. A
-bigger one later in the same turn replaces it, a smaller one does not, and the
-next prompt starts again from nothing. Earlier turns are not kept, so scroll
-back through the conversation, not the status line, to see them.
-
-One `$` per 200K tokens, rounded up. The signs show how many tokens were
-re-written, not a billed amount: what a token costs depends on the model and
-whether the cache is on the 5-minute or 1-hour TTL (writes cost 1.25x or 2x
-base input on every model), so the same marker is worth more on a pricier
-model. It works on any window: a 200K-window model can reach at most `$`, and
-a 1M-window model up to `$$$$$`. The colour is never the only signal.
-
-**Why it happened.** When Claude Code has worked out the cause (2.1.260 and later)
-it follows the figure: `$$ 300k (tools changed)`. No cause means it gave none.
-
-**What a cold cache will cost.** Once the cache is cold, the last turn's figure
-gives way to what your next message will re-write: `next $$ 312k`. It appears over
-50K tokens, when Claude Code gives the figure.
-
-## Idle compaction
-
-Claude Code 2.1.299 added idle compaction: a conversation of 200K+ tokens left
-idle for about 54 minutes is compacted before its one-hour cache expires. When
-that is going to happen, "expiring" is the wrong word, so the status line
-follows it:
-
-- **The clock counts to 54 minutes, not 60.** Every colour change arrives 10%
-  sooner. The end of the clock reads `compacts HH:MM (idle compaction)` instead
-  of `cold by HH:MM`.
-- **From about 49 minutes** the red label reads `compacting in 5m`, counting
-  down, in place of `expiring`.
-- **After the compaction** the clock gives way to `compacted <age> / since HH:MM` until
-  your next message; see [After a compaction](#after-a-compaction).
-
-This is Claude Code behaviour, not an API guarantee, so the notice appears only
-while all of these hold, each re-checked on every refresh:
-
-- the running Claude Code is 2.1.299 or newer (read from the status line
-  payload, or the transcript if the payload has none; an unknown version counts
-  as absent);
-- `"idleCompaction": false` is not set in user, project, project-local or
-  managed `settings.json`;
-- the cache is on the one-hour TTL;
-- the context is at or over `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` (default
-  200000, from the environment or the `env` block of settings). Below it
-  nothing is compacted, so the cache still goes cold at the TTL on the
-  ordinary `warm` / `cooling` / `expiring` / `cold` clock.
-
-If Anthropic changes or removes the feature, the notice stops appearing and the
-ordinary clock is what remains. If the 54 minutes pass and no compaction
-follows, the ordinary clock resumes too, rather than guessing.
-
-## During a usage limit
-
-When the plan's five-hour or weekly allowance runs out, Claude Code refuses
-every request until the limit resets. A refused request never reaches the
-model, so it neither reads nor refreshes the cache, however many messages are
-typed in the meantime. The status line follows what was served, not what was
-sent:
-
-- **The clock keeps running from the last response that was actually served.**
-  A message sent during the pause does not restart it. If the pause outlasts
-  the TTL the line reads `cold`, which is what the first request afterwards
-  will pay for.
-- **No compaction is forecast.** A compaction is a request too, so none happens
-  while the limit is in force.
-
-The line says nothing about the limit itself, because Claude Code already does.
-
-The pause is read from the transcript, where Claude Code records each refusal
-(`"apiError": "usage_limit_reached"`, with the limit and its reset time). That
-record is Claude Code's own format, not an API guarantee: if it changes, no
-pause is recognised and the clock behaves as it does without one.
-
-## Which TTL you are on
-
-Getting this wrong is a trap in exactly one direction: assume 1 hour while
-actually on 5 minutes, and the status line reports "warm" for up to 55
-minutes after the cache has genuinely gone cold, precisely when a message
-would trigger an expensive rebuild.
-
-Three states, of which only two need anything from you:
-
-- **On included usage** (1-hour TTL). The default, nothing to do.
-- **In paid overage** (5-minute TTL). Create the flag file below.
-- **Measured.** Always on underneath both. The TTL Claude Code reports in
-  `prompt_cache.ttl` overrides whichever assumption is set. Without it the
-  flag file below decides, and with no flag file the clock runs on the
-  one-hour default with no TTL named; `since HH:MM` appears once the hour has passed.
-
-```sh
-touch ~/.claude/cache-ttl-overage-monitor.on   # 5-minute TTL
-```
-
-Delete it to go back to 1-hour estimates. It stays a flag file rather than a
-setting on purpose: it is checked fresh on every call, so flipping it
-applies to your very next message.
-
-## Status
-
-Public. Not yet in Anthropic's plugin directory; install from the CaseForge
-marketplace or by cloning, as above.
-The pictures above are live output from the current build.
-
-It began as a Python script for my own use and was rewritten in Go for the
-startup cost (see [Why Go](#install)); the two have long since diverged.
-
-**Known limitation.** Claude Code dates its expiry from the end of its last
-response, while the cache was refreshed when the request went out. After a long
-answer the cache can therefore go cold a little before the clock says so.
+It has no telemetry and runs nothing in the background. The only network request is the download of the program itself from this repository's releases, which is checked before it is installed. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright CaseForge.
-
-Versions up to and including 1.6.1 were released under the MIT licence and remain
-available under it; 1.6.2 and later are Apache 2.0.
-
-Zero third-party dependencies: the Go standard library only, so there is
-nothing else to attribute.
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Copyright CaseForge. Versions up to and including 1.6.1 were released under the MIT licence and remain available under it.
