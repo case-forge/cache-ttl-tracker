@@ -119,7 +119,7 @@ A usage-limit pause is its own state.
 - A placeholder record for any other failed request is no longer read as the
   session's newest model.
 
-See [During a usage limit](README.md#during-a-usage-limit).
+See [During a usage limit](docs/how-it-works.md#during-a-usage-limit).
 
 ## 1.4.0
 
@@ -146,12 +146,12 @@ The TTL comes from Claude Code, and a compaction no longer starts a clock.
   The `cache-ttl-overage-monitor.on` flag still decides when there is none.
 - **A 5-minute scale of its own.** On a 5-minute TTL the colours change by the
   minute: green to 2:00, yellow to 4:00, red after. The fractional scale
-  gave only the last 25 seconds as red. See [The clock](README.md#the-clock).
+  gave only the last 25 seconds as red. See [The clock](docs/how-it-works.md#the-clock).
 - **After a compaction, the time instead of a clock.** Until your next message
   the cache segment reads `cache: compacted at 14:32` and nothing else: the
   separate `context: just compacted` note is gone. The clock used to restart
   at the compaction and run through yellow and red over a cache that held only
-  the replaced conversation. See [After a compaction](README.md#after-a-compaction).
+  the replaced conversation. See [After a compaction](docs/how-it-works.md#after-a-compaction).
 - **The binary follows the plugin version.** The dispatcher fetches the
   release named by `version` in `plugin.json` and records it, so a `git pull`
   that moves the version on now brings the matching binary instead of leaving
@@ -174,7 +174,7 @@ The status line now needs no settings.
   It stays up for the turn it happened in, and a first request or a
   compaction counts too. It is on for everyone and has no setting, replacing
   the opt-in `show_full_price` segment, which fired on a large share of ordinary turns.
-  See [Rewrites](README.md#rewrites).
+  See [Rewrites](docs/how-it-works.md#rewrites).
 - **No options.** `display_tz`, `context_limit`, `show_full_price` and
   `show_200k_check` are gone, and so is the install-time prompt for them. The
   clock follows the machine's time zone (set `TZ` to show another), and the
@@ -196,7 +196,7 @@ cache being refreshed the moment a prompt is sent.
   to 54 minutes instead of 60, every colour arrives 10% sooner, and the red
   stretch reads `compacting in Nm` instead of `expiring`. Below the floor, or
   with the feature off or absent, the ordinary clock is unchanged. See
-  [Idle compaction](README.md#idle-compaction).
+  [Idle compaction](docs/how-it-works.md#idle-compaction).
 - **The clock starts when a prompt is sent.** A new `UserPromptSubmit` hook
   records the submit time. Previously the clock started at the first tool
   call or turn end, which is later than the request that refreshes the cache,
