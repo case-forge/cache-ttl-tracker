@@ -195,9 +195,5 @@ func IdleCompactView(elapsed float64, last time.Time, tz *time.Location, quiet b
 }
 
 func compactingIn(remaining float64) string {
-	mins := int(math.Ceil(remaining / 60))
-	if mins < 1 {
-		return "compacting now"
-	}
-	return fmt.Sprintf("compacting in %dm", mins)
+	return fmt.Sprintf("compacting in %dm", int(math.Ceil(remaining/60)))
 }

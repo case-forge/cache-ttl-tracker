@@ -649,6 +649,18 @@ func RewriteTier(tokens int) int {
 	return tier
 }
 
+// rewriteColour is the colour of a rewrite's size: green for one sign, yellow
+// for two or three, red for four or five.
+func rewriteColour(tier int) string {
+	switch {
+	case tier >= 4:
+		return Red
+	case tier >= 2:
+		return Yellow
+	}
+	return Green
+}
+
 // RewriteSegment reports, for the turn in progress, the largest request that
 // re-wrote most of its context, as dollar signs sized by tokens and the
 // token count: "$$$ 412k". Green for one, yellow for two or three, red for
@@ -664,14 +676,7 @@ func RewriteSegment(scan ScanResult) string {
 		return ""
 	}
 	tier := RewriteTier(scan.TurnRewrite)
-	colour := Green
-	switch {
-	case tier >= 4:
-		colour = Red
-	case tier >= 2:
-		colour = Yellow
-	}
-	return fmt.Sprintf("  %s%s %s%s", colour, strings.Repeat("$", tier), formatDecimalMillions(scan.TurnRewrite), Reset)
+	return fmt.Sprintf("  %s%s %s%s", rewriteColour(tier), strings.Repeat("$", tier), formatDecimalMillions(scan.TurnRewrite), Reset)
 }
 
 // ElapsedClock is the one clock both the cold and the compacted segments
@@ -921,8 +926,8 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 	} else if ttl != nil {
 		measuredTTL := *ttl
 		// Measured beats both the flag file and the ambiguity it forces:
-		// with the real TTL there is no "warm on plan / cold if overage"
-		// to hedge about.
+		// with the real TTL there is no "warm on plan / cold on extra
+		// usage" to hedge about.
 		expiryLocal := last.Add(time.Duration(measuredTTL) * time.Second).In(tz)
 		colour, detailBold = Bracket(elapsed, float64(measuredTTL))
 		if postRedReminder {
@@ -940,24 +945,36 @@ func Run(stdin io.Reader, stdout io.Writer, home string) {
 		}
 		eta = fmt.Sprintf("%s %s (%s TTL)", lead, expiryLocal.Format("15:04"), ttlName)
 	} else if state.OverageMonitorOn(home) {
-		overageExpiryLocal := last.Add(FiveMinSeconds * time.Second).In(tz)
-		colour, detailBold = Bracket(elapsed, FiveMinSeconds)
-		bothLapsed := elapsed >= OneHourSeconds
-		if colour == Yellow {
-			label = "warm on plan / cold if overage"
-		} else if postRedReminder {
+		// Paid extra usage has a five-minute cache, the plan an hour's, and
+		// Claude Code has not said which this is. Inside five minutes both
+		// are warm and past the hour both are cold; between the two it
+		// depends, so the line says so and is never greener than yellow.
+		extraLapsed := elapsed >= FiveMinSeconds
+		clock := FiveMinSeconds
+		if extraLapsed {
+			clock = OneHourSeconds
+		}
+		colour, detailBold = Bracket(elapsed, float64(clock))
+		if extraLapsed && colour == Green {
+			colour, detailBold = Yellow, false
+		}
+		switch {
+		case extraLapsed && colour == Yellow:
+			label = "warm on plan / cold on extra usage"
+		case postRedReminder:
 			label = StateWord(colour, detailBold)
-		} else {
-			// Cold under the 5m overage TTL says nothing about the plan
-			// TTL, so "cold" is only asserted once the gap is past the
-			// hour and both have lapsed.
-			label = Label(colour, detailBold, bothLapsed)
+		default:
+			label = Label(colour, detailBold, true)
 		}
-		lead := "cold by"
-		if elapsed >= FiveMinSeconds {
-			lead = "since"
+		plan := planExpiryLocal.Format("15:04")
+		switch {
+		case elapsed >= OneHourSeconds:
+			eta = "since " + plan
+		case extraLapsed:
+			eta = "cold by " + plan + " (plan)"
+		default:
+			eta = fmt.Sprintf("cold by %s (extra usage) or %s (plan)", last.Add(FiveMinSeconds*time.Second).In(tz).Format("15:04"), plan)
 		}
-		eta = fmt.Sprintf("%s %s ovg / %s plan", lead, overageExpiryLocal.Format("15:04"), planExpiryLocal.Format("15:04"))
 	} else {
 		colour, detailBold = Bracket(elapsed, OneHourSeconds)
 		if postRedReminder {

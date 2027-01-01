@@ -60,7 +60,8 @@ func missWord(cause string) string {
 }
 
 // missNote says why this turn's rewrite happened, when Claude Code identified
-// the cause of a miss at the same moment: " (tools changed)".
+// the cause of a miss at the same moment: " (tools changed)". It takes the
+// figure's colour, so the two read as one message.
 func (p Payload) missNote(scan ScanResult) string {
 	pc := p.PromptCache
 	if scan.TurnRewrite <= 0 || scan.RewriteAt == nil || pc == nil || pc.LastMissAt == nil || pc.LastMissCause == nil || len(pc.LastMissCause.Causes) == 0 {
@@ -78,7 +79,7 @@ func (p Payload) missNote(scan ScanResult) string {
 	if len(words) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(" %s(%s)%s", Dim, strings.Join(words, ", "), Reset)
+	return fmt.Sprintf(" %s(%s)%s", rewriteColour(RewriteTier(scan.TurnRewrite)), strings.Join(words, ", "), Reset)
 }
 
 // nextRewrite is what the next message re-writes now the cache is cold:
@@ -88,5 +89,6 @@ func (p Payload) nextRewrite() string {
 		return ""
 	}
 	tokens := int(*p.PromptCache.RecacheIfCold)
-	return fmt.Sprintf("  %snext %s %s%s", Red, strings.Repeat("$", RewriteTier(tokens)), formatDecimalMillions(tokens), Reset)
+	tier := RewriteTier(tokens)
+	return fmt.Sprintf("  %snext %s %s%s", rewriteColour(tier), strings.Repeat("$", tier), formatDecimalMillions(tokens), Reset)
 }

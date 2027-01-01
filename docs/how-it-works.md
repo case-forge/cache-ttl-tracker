@@ -15,13 +15,13 @@ Bold green and bold yellow mark the fresher half of each colour.
 
 Claude Code reports this from version 2.1.251, and the status line uses what it says. Without a report the clock assumes one hour, does not name a TTL, and adds `since HH:MM` once the hour has passed.
 
-If you are in paid overage your cache lasts 5 minutes. When Claude Code does not report that, the clock would say `warm` long after the cache had gone cold. To assume 5 minutes instead:
+If you are on paid extra usage your cache lasts 5 minutes. When Claude Code does not report that, the clock would say `warm` long after the cache had gone cold. To assume 5 minutes instead:
 
 ```sh
 touch ~/.claude/cache-ttl-overage-monitor.on
 ```
 
-Delete the file to go back. Either change applies to your next message.
+Delete the file to go back. Either change applies to your next message. Between 5 minutes and an hour the line then says `warm on plan / cold on extra usage`, because it depends on which you are using.
 
 ## The context gauge
 
@@ -33,7 +33,7 @@ Once a conversation has been compacted for its size, the gauge uses the size at 
 
 The `$` signs appear when a request over 50K tokens found less than a tenth of its context in the cache. That happens on a cold start, after a compaction or when you switch model. There is one `$` for every 200K tokens, rounded up, to a maximum of five.
 
-They count tokens, not money: the cost depends on the model and the TTL. Only the largest rewrite of the current turn is shown. If Claude Code gives a reason, it follows the figure: `$$ 300k (tools changed)`.
+They count tokens, not money: the cost depends on the model and the TTL. Only the largest rewrite of the current turn is shown. If Claude Code gives a reason, it follows the figure in the same colour: `$$ 300k (tools changed)`.
 
 ## Idle compaction
 

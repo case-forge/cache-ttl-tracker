@@ -3,6 +3,8 @@ package statusline
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -109,5 +111,57 @@ func TestAColdCacheSaysWhatTheNextMessageRewrites(t *testing.T) {
 	cache["recache_tokens_if_cold"] = 312_000
 	if line := show(t, &warm, true, cache); strings.Contains(line, "next") {
 		t.Errorf("a warm cache is not about to be re-written: %q", line)
+	}
+}
+
+func TestTheCauseTakesTheColourOfTheFigure(t *testing.T) {
+	now := time.Now()
+	var p Payload
+	if err := json.Unmarshal([]byte(fmt.Sprintf(`{"prompt_cache":{"last_miss_at":%d,"last_miss_cause":{"causes":["likely_server_side"]}}}`, now.Unix())), &p); err != nil {
+		t.Fatal(err)
+	}
+	for tokens, colour := range map[int]string{120_000: Green, 300_000: Yellow, 600_000: Yellow, 639_000: Red, 1_240_000: Red} {
+		total := float64(tokens)
+		p.PromptCache.RecacheIfCold = &total
+		if !strings.Contains(p.nextRewrite(), colour) {
+			t.Errorf("%d tokens: what the next message costs is in another colour", tokens)
+		}
+		scan := ScanResult{TurnRewrite: tokens, RewriteAt: &now}
+		if got, want := p.missNote(scan), " "+colour+"(server side)"+Reset; got != want {
+			t.Errorf("%d tokens: got %q, want %q", tokens, got, want)
+		}
+		if !strings.Contains(RewriteSegment(scan), colour) {
+			t.Errorf("%d tokens: the figure is in another colour", tokens)
+		}
+	}
+}
+
+func TestExtraUsageSaysWhichCacheIsWarm(t *testing.T) {
+	t.Setenv("TZ", "Europe/London")
+	for seconds, want := range map[int][2]string{
+		60:   {Green, "cache: warm 01:00 / cold by "},
+		200:  {Yellow, "cache: cooling 03:20 / cold by "},
+		280:  {Red, "cache: expiring 04:40 / cold by "},
+		301:  {Yellow, "cache: warm on plan / cold on extra usage 05:01 / cold by "},
+		2400: {Yellow, "cache: warm on plan / cold on extra usage 40:00 / cold by "},
+		3500: {Red, "cache: expiring 58:20 / cold by "},
+		4320: {Red, "cache: cold 1h12m / since "},
+	} {
+		home := t.TempDir()
+		if err := os.MkdirAll(state.Dir(home), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(state.OverageFlagPath(home), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		touch, _ := json.Marshal(state.CacheState{LastMessageUTC: ago(time.Duration(seconds) * time.Second).Format(time.RFC3339Nano)})
+		if err := os.WriteFile(filepath.Join(state.Dir(home), "s.json"), touch, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		Run(strings.NewReader(`{"session_id":"s"}`), &out, home)
+		if line := out.String(); !strings.Contains(plain(line), want[1]) || !strings.HasPrefix(line, want[0]) {
+			t.Errorf("%ds: got %q, want %q", seconds, line, want)
+		}
 	}
 }
