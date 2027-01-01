@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.1
+
+The reason for a rewrite takes the colour of its size, so `$$$$ 639k (server side)` is red throughout.
+It was grey.
+
+What the next message will re-write takes the colour of its size too. It was always red.
+
+The README's pictures show the reasons and the cost after a cold cache. `scripts/draw-pictures.py` draws
+them from the program's own output.
+
 ## 1.8.0
 
 A subagent's tool calls no longer reset the main conversation's clock. A subagent

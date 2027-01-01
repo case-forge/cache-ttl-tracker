@@ -5,7 +5,7 @@ A Claude Code plugin that shows in your status line whether your next message wi
 > [!IMPORTANT]
 > **The status line is not shown until you turn it on.** After installing, start a new session and ask Claude: *"set up the cache-ttl-tracker status line"*.
 
-![Opus 5.5 on a one-hour TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-1-cache-ageing-1h.png)
+![Opus 5.6 on a one-hour TTL: warm, warm, cooling, cooling, expiring, then cold with what the next message will re-write](docs/statusline-1-cache-ageing-1h.png)
 
 From left to right: the model, the cache state and its timer, and how full the context is.
 
@@ -86,15 +86,15 @@ Then write the plugin's version to `bin/<binary>.version`, or the released progr
 
 **Idle compaction.** Claude Code compacts a large conversation that has been idle for about 54 minutes, so the clock counts to that instead of 60.
 
-![Sonnet 5.5 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
+![Sonnet 5.6 with idle compaction: warm, warm, cooling, cooling, compacting, compacted](docs/statusline-2-idle-compaction-1m.png)
 
 **Five-minute cache.** The same stages, over five minutes.
 
-![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, cold](docs/statusline-3-five-minute-ttl.png)
+![Haiku 5.5 on a five-minute TTL: warm, warm, cooling, cooling, expiring, then cold with what the next message will re-write](docs/statusline-3-five-minute-ttl.png)
 
 **Rewrites.** Before the first response, then each size of rewrite, then a switch to another model.
 
-![Fable 5.2: no messages yet, then $ to $$$$$, then a switch to Haiku 5.5](docs/statusline-4-rewrite-cost.png)
+![Fable 5.2: no messages yet, then $ to $$$$$ with the reason for each, then a switch to Haiku 5.5](docs/statusline-4-rewrite-cost.png)
 
 [docs/how-it-works.md](docs/how-it-works.md) has the exact timings and rules.
 
