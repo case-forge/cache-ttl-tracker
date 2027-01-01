@@ -7,6 +7,9 @@ It was grey.
 
 What the next message will re-write takes the colour of its size too. It was always red.
 
+With the extra usage setting on, the line says `extra usage` in place of `ovg`. Between 5 minutes and an
+hour it says `warm on plan / cold on extra usage` in yellow; it was a red clock with no word beside it.
+
 The README's pictures show the reasons and the cost after a cold cache. `scripts/draw-pictures.py` draws
 them from the program's own output.
 

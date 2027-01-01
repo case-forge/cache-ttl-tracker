@@ -103,7 +103,7 @@ Then write the plugin's version to `bin/<binary>.version`, or the released progr
 There are none you need to set. Two optional files change its behaviour:
 
 - `~/.claude/cache-ttl-tracker-quiet` stops the reminder to set up the status line.
-- `~/.claude/cache-ttl-overage-monitor.on` assumes a 5-minute cache when Claude Code does not report which one you have. Create it if you are in paid overage.
+- `~/.claude/cache-ttl-overage-monitor.on` assumes a 5-minute cache when Claude Code does not report which one you have. Create it if you are on paid extra usage.
 
 ## Known limitation
 

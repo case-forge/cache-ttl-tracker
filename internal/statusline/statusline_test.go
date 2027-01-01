@@ -735,7 +735,7 @@ func TestAMeasuredTTLOverridesTheOverageFlagFile(t *testing.T) {
 	if !strings.Contains(out, "1h TTL)") {
 		t.Errorf("expected the measured TTL to win, got %q", out)
 	}
-	if strings.Contains(out, "cold if overage") {
+	if strings.Contains(out, "extra usage") {
 		t.Error("a measured TTL must remove the hedge wording")
 	}
 }
@@ -750,8 +750,8 @@ func TestWithoutAMeasurementTheFlagFileStillDecides(t *testing.T) {
 	}
 	path := writeLines(t, dir, "t.jsonl", turnRecord("claude-opus-5", 0, 0, 200000, "", false))
 	out := renderTTL(t, dir, path, "claude-opus-5", 10, false, nil)
-	if !strings.Contains(out, "ovg") {
-		t.Errorf("expected the overage fallback, got %q", out)
+	if !strings.Contains(out, "extra usage") {
+		t.Errorf("expected the extra usage fallback, got %q", out)
 	}
 }
 

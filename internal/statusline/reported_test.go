@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -131,6 +132,36 @@ func TestTheCauseTakesTheColourOfTheFigure(t *testing.T) {
 		}
 		if !strings.Contains(RewriteSegment(scan), colour) {
 			t.Errorf("%d tokens: the figure is in another colour", tokens)
+		}
+	}
+}
+
+func TestExtraUsageSaysWhichCacheIsWarm(t *testing.T) {
+	t.Setenv("TZ", "Europe/London")
+	for seconds, want := range map[int][2]string{
+		60:   {Green, "cache: warm 01:00 / cold by "},
+		200:  {Yellow, "cache: cooling 03:20 / cold by "},
+		280:  {Red, "cache: expiring 04:40 / cold by "},
+		301:  {Yellow, "cache: warm on plan / cold on extra usage 05:01 / cold by "},
+		2400: {Yellow, "cache: warm on plan / cold on extra usage 40:00 / cold by "},
+		3500: {Red, "cache: expiring 58:20 / cold by "},
+		4320: {Red, "cache: cold 1h12m / since "},
+	} {
+		home := t.TempDir()
+		if err := os.MkdirAll(state.Dir(home), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(state.OverageFlagPath(home), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		touch, _ := json.Marshal(state.CacheState{LastMessageUTC: ago(time.Duration(seconds) * time.Second).Format(time.RFC3339Nano)})
+		if err := os.WriteFile(filepath.Join(state.Dir(home), "s.json"), touch, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		Run(strings.NewReader(`{"session_id":"s"}`), &out, home)
+		if line := out.String(); !strings.Contains(plain(line), want[1]) || !strings.HasPrefix(line, want[0]) {
+			t.Errorf("%ds: got %q, want %q", seconds, line, want)
 		}
 	}
 }
