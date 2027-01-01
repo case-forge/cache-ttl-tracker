@@ -89,5 +89,6 @@ func (p Payload) nextRewrite() string {
 		return ""
 	}
 	tokens := int(*p.PromptCache.RecacheIfCold)
-	return fmt.Sprintf("  %snext %s %s%s", Red, strings.Repeat("$", RewriteTier(tokens)), formatDecimalMillions(tokens), Reset)
+	tier := RewriteTier(tokens)
+	return fmt.Sprintf("  %snext %s %s%s", rewriteColour(tier), strings.Repeat("$", tier), formatDecimalMillions(tokens), Reset)
 }

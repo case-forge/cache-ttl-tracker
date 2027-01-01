@@ -120,6 +120,11 @@ func TestTheCauseTakesTheColourOfTheFigure(t *testing.T) {
 		t.Fatal(err)
 	}
 	for tokens, colour := range map[int]string{120_000: Green, 300_000: Yellow, 600_000: Yellow, 639_000: Red, 1_240_000: Red} {
+		total := float64(tokens)
+		p.PromptCache.RecacheIfCold = &total
+		if !strings.Contains(p.nextRewrite(), colour) {
+			t.Errorf("%d tokens: what the next message costs is in another colour", tokens)
+		}
 		scan := ScanResult{TurnRewrite: tokens, RewriteAt: &now}
 		if got, want := p.missNote(scan), " "+colour+"(server side)"+Reset; got != want {
 			t.Errorf("%d tokens: got %q, want %q", tokens, got, want)
