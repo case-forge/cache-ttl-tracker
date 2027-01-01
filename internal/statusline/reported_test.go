@@ -3,6 +3,7 @@ package statusline
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -109,5 +110,22 @@ func TestAColdCacheSaysWhatTheNextMessageRewrites(t *testing.T) {
 	cache["recache_tokens_if_cold"] = 312_000
 	if line := show(t, &warm, true, cache); strings.Contains(line, "next") {
 		t.Errorf("a warm cache is not about to be re-written: %q", line)
+	}
+}
+
+func TestTheCauseTakesTheColourOfTheFigure(t *testing.T) {
+	now := time.Now()
+	var p Payload
+	if err := json.Unmarshal([]byte(fmt.Sprintf(`{"prompt_cache":{"last_miss_at":%d,"last_miss_cause":{"causes":["likely_server_side"]}}}`, now.Unix())), &p); err != nil {
+		t.Fatal(err)
+	}
+	for tokens, colour := range map[int]string{120_000: Green, 300_000: Yellow, 600_000: Yellow, 639_000: Red, 1_240_000: Red} {
+		scan := ScanResult{TurnRewrite: tokens, RewriteAt: &now}
+		if got, want := p.missNote(scan), " "+colour+"(server side)"+Reset; got != want {
+			t.Errorf("%d tokens: got %q, want %q", tokens, got, want)
+		}
+		if !strings.Contains(RewriteSegment(scan), colour) {
+			t.Errorf("%d tokens: the figure is in another colour", tokens)
+		}
 	}
 }

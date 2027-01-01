@@ -33,7 +33,7 @@ Once a conversation has been compacted for its size, the gauge uses the size at 
 
 The `$` signs appear when a request over 50K tokens found less than a tenth of its context in the cache. That happens on a cold start, after a compaction or when you switch model. There is one `$` for every 200K tokens, rounded up, to a maximum of five.
 
-They count tokens, not money: the cost depends on the model and the TTL. Only the largest rewrite of the current turn is shown. If Claude Code gives a reason, it follows the figure: `$$ 300k (tools changed)`.
+They count tokens, not money: the cost depends on the model and the TTL. Only the largest rewrite of the current turn is shown. If Claude Code gives a reason, it follows the figure in the same colour: `$$ 300k (tools changed)`.
 
 ## Idle compaction
 

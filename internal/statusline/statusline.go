@@ -649,6 +649,18 @@ func RewriteTier(tokens int) int {
 	return tier
 }
 
+// rewriteColour is the colour of a rewrite's size: green for one sign, yellow
+// for two or three, red for four or five.
+func rewriteColour(tier int) string {
+	switch {
+	case tier >= 4:
+		return Red
+	case tier >= 2:
+		return Yellow
+	}
+	return Green
+}
+
 // RewriteSegment reports, for the turn in progress, the largest request that
 // re-wrote most of its context, as dollar signs sized by tokens and the
 // token count: "$$$ 412k". Green for one, yellow for two or three, red for
@@ -664,14 +676,7 @@ func RewriteSegment(scan ScanResult) string {
 		return ""
 	}
 	tier := RewriteTier(scan.TurnRewrite)
-	colour := Green
-	switch {
-	case tier >= 4:
-		colour = Red
-	case tier >= 2:
-		colour = Yellow
-	}
-	return fmt.Sprintf("  %s%s %s%s", colour, strings.Repeat("$", tier), formatDecimalMillions(scan.TurnRewrite), Reset)
+	return fmt.Sprintf("  %s%s %s%s", rewriteColour(tier), strings.Repeat("$", tier), formatDecimalMillions(scan.TurnRewrite), Reset)
 }
 
 // ElapsedClock is the one clock both the cold and the compacted segments
