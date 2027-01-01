@@ -5,7 +5,9 @@
 Please report security issues privately rather than opening a public issue:
 use GitHub's [private vulnerability
 reporting](https://github.com/case-forge/cache-ttl-tracker/security/advisories/new)
-on this repository.
+on this repository, or the
+[contact form](https://caseforge.uk/contact/?type=bug) with "Bug or security
+report" chosen.
 
 Expect an acknowledgement within a few days. This is a small project
 maintained alongside other work, so please allow reasonable time for a fix
